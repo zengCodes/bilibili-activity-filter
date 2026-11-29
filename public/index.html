@@ -133,7 +133,7 @@
     margin-bottom: 20px;
     box-shadow: 0 1px 4px var(--shadow);
   }
-  /* 折叠摘要行：常驻显示当前筛选状态，四行筛选默认收起 */
+  /* 折叠摘要行：常驻显示当前筛选状态，四行筛选默认展开 */
   .filter-summary {
     display: flex;
     align-items: center;
@@ -641,7 +641,7 @@
     <div class="hint">输入你的视频主题/类型，系统会自动计算每个活动的匹配度，绿色边框 = 高度匹配</div>
   </div>
 
-  <!-- 筛选面板（四行筛选默认折叠，摘要行 + 搜索/排序常驻） -->
+  <!-- 筛选面板（四行筛选默认展开，摘要行 + 搜索/排序常驻） -->
   <div class="filter-panel">
     <div class="filter-summary">
       <span class="filter-summary-text" id="filterSummaryText">未添加筛选</span>
@@ -1034,10 +1034,10 @@ document.addEventListener('keydown', (e) => {
 
 // ========== 事件绑定 ==========
 function bindEvents() {
-  // 筛选面板折叠（记忆展开状态，默认收起压缩首屏）
+  // 筛选面板折叠（记忆展开状态：默认展开，用户主动收起过才折叠）
   const expandable = document.getElementById('filterExpandable');
   const toggleBtn = document.getElementById('filterToggle');
-  if (localStorage.getItem('baf_panel_open') === '1') {
+  if (localStorage.getItem('baf_panel_open') !== '0') {
     expandable.classList.add('open');
     toggleBtn.classList.add('open');
     toggleBtn.setAttribute('aria-expanded', 'true');

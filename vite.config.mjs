@@ -34,6 +34,8 @@ const icon128 = `data:image/png;base64,${readFileSync(new URL('./extension/icons
 const updateURL = 'https://gh-proxy.com/https://raw.githubusercontent.com/zengCodes/bilibili-activity-filter/main/bilibili-activity-filter.user.js';
 
 export default defineConfig({
+  // 油猴产物全部内联，不需要复制 public/（默认行为会把 Web 版资源重复拷进 dist）
+  publicDir: false,
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
   },

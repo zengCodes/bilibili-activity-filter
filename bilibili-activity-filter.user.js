@@ -640,6 +640,21 @@
     }
     .baf-filter-btn:hover { border-color: #fb7299; color: #fb7299; }
     .baf-filter-btn.active { background: #fb7299; border-color: #fb7299; color: var(--baf-contrast); }
+    /* 折叠摘要行：常驻显示当前筛选状态与两个操作按钮，筛选行默认收起（对齐 Web 版演示页） */
+    .baf-filter-summary { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .baf-filter-summary-text { flex: 1; min-width: 0; font-size: 12px; color: var(--baf-text-faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .baf-filter-summary-text strong { color: #fb7299; font-weight: 600; }
+    .baf-filter-summary-actions { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
+    .baf-chip-btn {
+      padding: 3px 10px; border: 1px solid var(--baf-border); border-radius: 12px; background: var(--baf-bg);
+      font-size: 12px; color: var(--baf-text-sub); cursor: pointer; transition: all 0.15s; user-select: none; white-space: nowrap;
+    }
+    .baf-chip-btn:hover { border-color: #fb7299; color: #fb7299; }
+    .baf-chip-btn.active { background: #faad14; border-color: #faad14; color: var(--baf-contrast); }
+    .baf-chip-btn .baf-toggle-arrow { display: inline-block; transition: transform 0.2s; }
+    .baf-chip-btn.open .baf-toggle-arrow { transform: rotate(180deg); }
+    .baf-filter-expandable { display: none; }
+    .baf-filter-expandable.open { display: block; }
     .baf-search-row { display: flex; gap: 8px; align-items: center; }
     .baf-search-input { flex: 1; padding: 6px 12px; border: 1px solid var(--baf-border); border-radius: 6px; font-size: 13px; outline: none; }
     .baf-search-input:focus { border-color: #fb7299; }
@@ -732,6 +747,8 @@
     #baf-panel .baf-filter-row { margin-bottom: 6px; }
     #baf-panel .baf-filter-label { min-width: 34px; font-size: 11px; }
     #baf-panel .baf-filter-btn { padding: 2px 9px; font-size: 11px; }
+    #baf-panel .baf-filter-summary-text { font-size: 11px; }
+    #baf-panel .baf-chip-btn { padding: 2px 9px; font-size: 11px; }
     /* 窄面板下的输入区：搜索独占一行，类型与排序并排补位换行 */
     #baf-panel .baf-search-row { flex-wrap: wrap; }
     #baf-panel .baf-search-input { flex: 1 1 100%; font-size: 12px; }
@@ -808,13 +825,15 @@
 			favorites: [],
 			panelDocked: false,
 			panelHidden: false,
+			filtersExpanded: false,
 			filters: {
 				category: "all",
 				time: "all",
 				reward: "all",
 				difficulty: "all",
 				search: "",
-				sort: "days-asc"
+				sort: "days-asc",
+				onlyFav: false
 			}
 		};
 		const STORAGE_KEY = "baf_settings";
@@ -934,6 +953,7 @@
 						difficulty: "all",
 						search: "",
 						sort: "days-asc",
+						onlyFav: false,
 						...settings.filters || {}
 					};
 					if (!settings.favorites) settings.favorites = [];
@@ -967,6 +987,7 @@
 				return true;
 			});
 			if (f.reward !== "all") list = list.filter((a) => a.rewardType === f.reward);
+			if (f.onlyFav) list = list.filter((a) => favMap.has(a.id));
 			if (f.search) {
 				const kw = f.search.toLowerCase();
 				list = list.filter((a) => (a.title || "").toLowerCase().includes(kw) || (a.tags || []).some((t) => t.toLowerCase().includes(kw)) || (a.desc || "").toLowerCase().includes(kw));
@@ -979,6 +1000,23 @@
 				list.sort((a, b) => (matchCache.get(b.id) || 0) - (matchCache.get(a.id) || 0));
 			} else if (f.sort === "fav-first") list.sort((a, b) => (favMap.has(b.id) ? 1 : 0) - (favMap.has(a.id) ? 1 : 0) || daysLeft(a.endDate) - daysLeft(b.endDate));
 			return list;
+		}
+		function renderFilterSummary() {
+			const el = document.getElementById("baf-filter-summary-text");
+			if (!el) return;
+			const f = settings.filters;
+			const timeText = {
+				week: "本周截止",
+				month: "本月截止",
+				long: "长期"
+			}[f.time];
+			const parts = [];
+			if (f.category !== "all") parts.push(`分类:<strong>${esc(f.category)}</strong>`);
+			if (timeText) parts.push(`时间:<strong>${timeText}</strong>`);
+			if (f.reward !== "all") parts.push(`奖励:<strong>${esc(f.reward)}</strong>`);
+			if (f.search) parts.push(`搜索:<strong>${esc(f.search)}</strong>`);
+			if (f.onlyFav) parts.push("<strong>只看收藏</strong>");
+			el.innerHTML = parts.length ? parts.join(" · ") : "未添加筛选";
 		}
 		function getAllCategories() {
 			const set = new Set();
@@ -1021,31 +1059,40 @@
         本周截止 <strong id="baf-ending">0</strong> |
         筛选结果 <strong id="baf-result">0</strong>
       </div>
-      <div class="baf-filter-row">
-        <span class="baf-filter-label">分类</span>
-        <div class="baf-filter-btns" id="baf-cat-btns">
-          <span class="baf-filter-btn ${settings.filters.category === "all" ? "active" : ""}" data-cat="all">全部</span>
-          ${categories.map((c) => `<span class="baf-filter-btn ${settings.filters.category === c ? "active" : ""}" data-cat="${esc(c)}">${esc(c)}</span>`).join("")}
+      <div class="baf-filter-summary">
+        <span class="baf-filter-summary-text" id="baf-filter-summary-text">未添加筛选</span>
+        <div class="baf-filter-summary-actions">
+          <button type="button" class="baf-chip-btn ${settings.filters.onlyFav ? "active" : ""}" id="baf-fav-toggle" title="只看收藏的活动">${settings.filters.onlyFav ? "⭐ 只看收藏" : "☆ 只看收藏"}</button>
+          <button type="button" class="baf-chip-btn ${settings.filtersExpanded ? "open" : ""}" id="baf-filter-toggle" aria-expanded="${settings.filtersExpanded ? "true" : "false"}">筛选条件 <span class="baf-toggle-arrow">▾</span></button>
         </div>
       </div>
-      <div class="baf-filter-row">
-        <span class="baf-filter-label">时间</span>
-        <div class="baf-filter-btns" id="baf-time-btns">
-          <span class="baf-filter-btn ${settings.filters.time === "all" ? "active" : ""}" data-time="all">全部</span>
-          <span class="baf-filter-btn ${settings.filters.time === "week" ? "active" : ""}" data-time="week">本周截止</span>
-          <span class="baf-filter-btn ${settings.filters.time === "month" ? "active" : ""}" data-time="month">本月截止</span>
-          <span class="baf-filter-btn ${settings.filters.time === "long" ? "active" : ""}" data-time="long">长期</span>
+      <div class="baf-filter-expandable ${settings.filtersExpanded ? "open" : ""}" id="baf-filter-expandable">
+        <div class="baf-filter-row">
+          <span class="baf-filter-label">分类</span>
+          <div class="baf-filter-btns" id="baf-cat-btns">
+            <span class="baf-filter-btn ${settings.filters.category === "all" ? "active" : ""}" data-cat="all">全部</span>
+            ${categories.map((c) => `<span class="baf-filter-btn ${settings.filters.category === c ? "active" : ""}" data-cat="${esc(c)}">${esc(c)}</span>`).join("")}
+          </div>
         </div>
-      </div>
-      <div class="baf-filter-row">
-        <span class="baf-filter-label">奖励</span>
-        <div class="baf-filter-btns" id="baf-reward-btns">
-          <span class="baf-filter-btn ${settings.filters.reward === "all" ? "active" : ""}" data-reward="all">全部</span>
-          <span class="baf-filter-btn ${settings.filters.reward === "现金瓜分" ? "active" : ""}" data-reward="现金瓜分">现金瓜分</span>
-          <span class="baf-filter-btn ${settings.filters.reward === "固定奖金" ? "active" : ""}" data-reward="固定奖金">固定奖金</span>
-          <span class="baf-filter-btn ${settings.filters.reward === "流量扶持" ? "active" : ""}" data-reward="流量扶持">流量扶持</span>
-          <span class="baf-filter-btn ${settings.filters.reward === "游戏道具" ? "active" : ""}" data-reward="游戏道具">游戏道具</span>
-          <span class="baf-filter-btn ${settings.filters.reward === "周边抽奖" ? "active" : ""}" data-reward="周边抽奖">周边抽奖</span>
+        <div class="baf-filter-row">
+          <span class="baf-filter-label">时间</span>
+          <div class="baf-filter-btns" id="baf-time-btns">
+            <span class="baf-filter-btn ${settings.filters.time === "all" ? "active" : ""}" data-time="all">全部</span>
+            <span class="baf-filter-btn ${settings.filters.time === "week" ? "active" : ""}" data-time="week">本周截止</span>
+            <span class="baf-filter-btn ${settings.filters.time === "month" ? "active" : ""}" data-time="month">本月截止</span>
+            <span class="baf-filter-btn ${settings.filters.time === "long" ? "active" : ""}" data-time="long">长期</span>
+          </div>
+        </div>
+        <div class="baf-filter-row">
+          <span class="baf-filter-label">奖励</span>
+          <div class="baf-filter-btns" id="baf-reward-btns">
+            <span class="baf-filter-btn ${settings.filters.reward === "all" ? "active" : ""}" data-reward="all">全部</span>
+            <span class="baf-filter-btn ${settings.filters.reward === "现金瓜分" ? "active" : ""}" data-reward="现金瓜分">现金瓜分</span>
+            <span class="baf-filter-btn ${settings.filters.reward === "固定奖金" ? "active" : ""}" data-reward="固定奖金">固定奖金</span>
+            <span class="baf-filter-btn ${settings.filters.reward === "流量扶持" ? "active" : ""}" data-reward="流量扶持">流量扶持</span>
+            <span class="baf-filter-btn ${settings.filters.reward === "游戏道具" ? "active" : ""}" data-reward="游戏道具">游戏道具</span>
+            <span class="baf-filter-btn ${settings.filters.reward === "周边抽奖" ? "active" : ""}" data-reward="周边抽奖">周边抽奖</span>
+          </div>
         </div>
       </div>
       <div class="baf-search-row">
@@ -1065,6 +1112,7 @@
 			bindToolbarEvents();
 		}
 		function renderActivityList() {
+			renderFilterSummary();
 			let listContainer = document.getElementById("baf-activity-list");
 			if (!listContainer) {
 				listContainer = document.createElement("div");
@@ -1266,6 +1314,23 @@
 				settings.filters.sort = e.target.value;
 				saveSettings();
 				renderActivityList();
+			});
+			const favToggle = document.getElementById("baf-fav-toggle");
+			favToggle.addEventListener("click", () => {
+				settings.filters.onlyFav = !settings.filters.onlyFav;
+				favToggle.classList.toggle("active", settings.filters.onlyFav);
+				favToggle.textContent = settings.filters.onlyFav ? "⭐ 只看收藏" : "☆ 只看收藏";
+				saveSettings();
+				renderActivityList();
+			});
+			const filterToggle = document.getElementById("baf-filter-toggle");
+			const expandable = document.getElementById("baf-filter-expandable");
+			filterToggle.addEventListener("click", () => {
+				settings.filtersExpanded = !settings.filtersExpanded;
+				expandable.classList.toggle("open", settings.filtersExpanded);
+				filterToggle.classList.toggle("open", settings.filtersExpanded);
+				filterToggle.setAttribute("aria-expanded", String(settings.filtersExpanded));
+				saveSettings();
 			});
 			document.getElementById("baf-dock-btn").addEventListener("click", () => {
 				settings.panelDocked = true;
