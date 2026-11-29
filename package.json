@@ -4,10 +4,11 @@
   "description": "B站活动筛选工具 - 实时获取B站投稿活动数据",
   "main": "server.js",
   "scripts": {
-    "build": "node scripts/build.js",
+    "build": "vite build && node scripts/build.js",
     "prestart": "npm run build",
     "start": "node server.js",
-    "dev": "node server.js",
+    "dev": "vite",
+    "dev:web": "node server.js",
     "pack": "npm run build && node scripts/pack.js",
     "release": "npm version patch --no-git-tag-version && npm run pack",
     "update-data": "node scripts/update-data.js"
@@ -20,12 +21,14 @@
   "author": "",
   "license": "MIT",
   "engines": {
-    "node": ">=18"
+    "node": "^20.19.0 || >=22.12.0"
   },
   "dependencies": {
     "express": "^4.18.2"
   },
   "devDependencies": {
-    "archiver": "^7.0.1"
+    "archiver": "^7.0.1",
+    "vite": "^8.4.0",
+    "vite-plugin-monkey": "^8.1.1"
   }
 }

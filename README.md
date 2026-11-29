@@ -49,7 +49,8 @@ npm start
 ```
 bilibili-activity-filter/
 ├── core.js                            # ★ 三端共享核心逻辑（抓取/推断/匹配/工具函数，单一数据源）
-├── user.src.js                        # 油猴脚本源文件（含 __BAF_CORE__ 占位符）
+├── user.src.js                        # 油猴脚本入口（vite-plugin-monkey 构建，metadata 在 vite.config.mjs）
+├── vite.config.mjs                    # 油猴构建配置（metadata 头、changelog 校验、版本注入）
 ├── public/                            # Web版前端（仅此目录对外静态暴露）
 │   ├── index.html                     # 前端页面（包含CSS和JS）
 │   ├── core.js                        # 构建产物（npm run build 从根目录复制）
@@ -59,11 +60,12 @@ bilibili-activity-filter/
 │   ├── core.js                        # 构建产物（npm run build 从根目录复制）
 │   ├── manifest.json / background.js / content.js / content.css / popup.html / popup.js
 ├── scripts/                           # 构建与数据脚本
-│   ├── build.js                       # 同步 core.js 到三端 + 内联生成油猴脚本
+│   ├── build.js                       # vite build 后处理：同步 core.js 到 Web/扩展 + 校验油猴产物落盘
 │   └── update-data.js                 # 抓取B站最新活动 → 生成 public/data.js
+├── dist/                              # vite build 产物目录（gitignore，scripts/build.js 校验后复制到根目录）
 ├── debug/                             # 本地回归页
 │   └── panel-repro.html               # 复刻B站环境，验证停靠面板卡片高度与滚动
-├── bilibili-activity-filter.user.js   # 油猴脚本（构建产物，勿直接编辑）
+├── bilibili-activity-filter.user.js   # 油猴脚本（构建产物，勿直接编辑；@updateURL 指向它）
 ├── server.js                          # Node.js后端代理服务
 ├── package.json                       # 依赖配置
 └── README.md                          # 说明文档
@@ -74,11 +76,19 @@ bilibili-activity-filter/
 三端（Web版 / Chrome扩展 / 油猴脚本）共享同一份核心逻辑 `core.js`，避免复制粘贴导致行为漂移：
 
 ```bash
-npm run build        # 修改 core.js 或 user.src.js 后运行：同步到 public/、extension/ 并生成油猴脚本
+npm run dev          # 油猴脚本热更开发：Tampermonkey 安装 http://localhost:5173/__vite-plugin-monkey.install.user.js
+                     # 之后改 user.src.js / core.js 保存即自动热更新（metadata 变更会自动弹安装页）
+npm run build        # vite build 生成油猴脚本 + 同步 core.js 到 public/、extension/ + 产物校验落盘到根目录
+npm run dev:web      # 启动 Web 版后端服务（同 npm start）
 npm run update-data  # 抓取B站最新活动，更新离线fallback数据（发布/提交前运行）
 npm run pack         # 校验三端版本一致并打包扩展（zip 不入库）
 npm start            # 启动服务（prestart 自动先 build）
 ```
+
+- 油猴脚本 metadata（@match/@updateURL/@tag 等）统一在 `vite.config.mjs` 管理，版本号单源 `package.json`；
+  更新源走 gh-proxy.com 镜像（不用裸 raw、不用 jsDelivr，updateURL/downloadURL 必须同址），`scripts/build.js`
+  落盘时会逐项校验，不符直接拒发布。
+- dev 模式是向目标页面注入 localhost 模块实现热更，若 B 站页面 CSP 拦截注入，浏览器需装 Disable-CSP 类扩展（只影响开发，不影响 build 产物）。
 
 修改代码顺序：根目录 `core.js` / `user.src.js` / `server.js` / `public/index.html` / `extension/*` 都是源文件；`public/core.js`、`extension/core.js`、`bilibili-activity-filter.user.js`、`public/data.js` 是构建产物，不要直接编辑。
 

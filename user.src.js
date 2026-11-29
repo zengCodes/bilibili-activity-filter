@@ -1,28 +1,20 @@
-// ==UserScript==
-// @name         B站活动筛选助手
-// @name:zh-CN   B站活动筛选助手
-// @namespace    https://github.com/zengCodes/bilibili-activity-filter
-// @version      0.0.0-src（构建时由 scripts/build.js 注入 package.json 版本号）
-// @description  实时获取B站170+投稿活动，按分类/时间/奖励筛选，按你的视频类型计算匹配度，支持收藏与截止提醒
-// @description:zh-CN 实时获取B站170+投稿活动，按分类/时间/奖励筛选，按你的视频类型计算匹配度，支持收藏与截止提醒
-// @author       zengCodes
-// @match        https://www.bilibili.com/blackboard/era/reward-activity-list-page.html*
-// @grant        none
-// @updateURL    https://gh-proxy.com/https://raw.githubusercontent.com/zengCodes/bilibili-activity-filter/main/bilibili-activity-filter.user.js
-// @downloadURL  https://gh-proxy.com/https://raw.githubusercontent.com/zengCodes/bilibili-activity-filter/main/bilibili-activity-filter.user.js
-// @tag          哔哩哔哩
-// @tag          B站增强
-// @tag          筛选功能
-// @tag          倒计时提醒
-// @tag          投稿视频
-// @license      MIT
-// @icon        data:image/png;base64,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
-// ==/UserScript==
-
+// B站活动筛选助手 —— 油猴脚本入口（vite-plugin-monkey 构建）
+// metadata 头由 vite.config.mjs 统一管理：版本号单源 package.json，更新源走 gh-proxy.com 镜像
+// （AGENT.md 约束：不用裸 raw.githubusercontent、不用 jsDelivr，updateURL/downloadURL 必须同址）
+// 开发：npm run dev 安装 dev 版后保存自动热更新；发布：npm run build 产出根目录 bilibili-activity-filter.user.js
+import './core.js';
+import changelog from './changelog.json';
+import logoUrl from './extension/icons/icon48.png?inline';
 (function () {
   'use strict';
 
-  // __BAF_CORE__
+  // 版本与更新日志：vite.config.mjs 构建期校验 changelog.json 格式，这里取最近 5 条，
+  // 供脚本内「已更新」提示卡与工具栏版本号使用；版本号单源 package.json，经 __APP_VERSION__ 注入
+  const META = { version: __APP_VERSION__, changelog: changelog.slice(0, 5) };
+
+  // 标题 logo：与扩展版面板标题（extension/content.js 引用 icons/icon48.png）共用同一张图，
+  // ?inline 强制内联为 data URI（油猴脚本引用不了扩展内部资源，只能内联）
+  const LOGO_HTML = `<img src="${logoUrl}" class="baf-title-logo" alt="logo">`;
 
   // ========== 注入样式 ==========
   const style = document.createElement('style');
@@ -44,6 +36,7 @@
       --baf-border: #e3e5e7;
       --baf-brand: #fb7299;
       --baf-contrast: #fff;
+      --baf-scrollbar: rgba(0,0,0,0.18);
     }
     .baf-dark {
       --baf-bg: #1e1e20;
@@ -57,6 +50,7 @@
       --baf-text-faint: #70707a;
       --baf-text-warning: #d9b13b;
       --baf-border: #3a3a3f;
+      --baf-scrollbar: rgba(255,255,255,0.22);
     }
     .bili-activity-filter-toolbar {
       position: sticky; top: 0; z-index: 1000; background: var(--baf-bg);
@@ -69,6 +63,7 @@
     }
     .baf-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
     .baf-title { font-size: 15px; font-weight: 700; color: #fb7299; display: flex; align-items: center; gap: 6px; }
+    .baf-title-logo { width: 24px; height: 24px; border-radius: 50%; box-shadow: 0 1px 4px rgba(0,0,0,0.15); flex: none; }
     .baf-header-actions { display: flex; gap: 6px; flex-shrink: 0; }
     .baf-icon-btn {
       width: 26px; height: 26px; border: 1px solid var(--baf-border); background: var(--baf-bg);
@@ -81,7 +76,8 @@
     .baf-stats strong { color: #fb7299; font-size: 14px; }
     .baf-filter-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
     .baf-filter-label { font-size: 12px; color: var(--baf-text-faint); font-weight: 600; min-width: 50px; flex-shrink: 0; }
-    .baf-filter-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+    /* flex:1 + basis 0 让按钮组贴着 label 占满右侧剩余宽、永不整体掉行，超出由内部 wrap 逐个换行 */
+    .baf-filter-btns { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; min-width: 0; }
     .baf-filter-btn {
       padding: 3px 10px; border: 1px solid var(--baf-border); border-radius: 12px; background: var(--baf-bg);
       font-size: 12px; color: var(--baf-text-sub); cursor: pointer; transition: all 0.15s; user-select: none;
@@ -190,6 +186,12 @@
       flex: 1; min-height: 0; overflow-y: auto;
       grid-template-columns: 1fr; gap: 10px; padding: 12px 14px;
     }
+    /* 面板内滚动条：细条圆角、半透明灰、悬停变品牌粉；只作用于插件容器，不污染B站整站 */
+    #baf-panel .baf-activity-list { scrollbar-width: thin; scrollbar-color: var(--baf-scrollbar) transparent; }
+    #baf-panel .baf-activity-list::-webkit-scrollbar { width: 6px; }
+    #baf-panel .baf-activity-list::-webkit-scrollbar-track { background: transparent; }
+    #baf-panel .baf-activity-list::-webkit-scrollbar-thumb { background: var(--baf-scrollbar); border-radius: 3px; }
+    #baf-panel .baf-activity-list::-webkit-scrollbar-thumb:hover { background: var(--baf-brand); }
     #baf-panel .baf-activity-item { padding: 12px; }
     #baf-panel .baf-activity-item:hover { transform: none; }
     #baf-panel .baf-empty { padding: 40px 16px; }
@@ -220,6 +222,28 @@
     }
     .baf-toast.show { opacity: 1; transform: translate(-50%, 0); }
     .baf-toast-error { background: #ff4d4f; color: #fff; }
+    /* 更新提示卡：升级后右下角出现，点「知道了」才落版本基线 */
+    .baf-update-notice {
+      position: fixed; right: 16px; bottom: 16px; z-index: 2147483000;
+      max-width: 320px; padding: 12px 14px; border-radius: 8px;
+      background: var(--baf-bg); border: 1px solid var(--baf-accent-border);
+      box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+      /* 同 toast：显式声明字号行高，切断 B站 html font-size:100px 的继承污染 */
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-size: 12px; line-height: 1.6; color: var(--baf-text-main);
+    }
+    .baf-un-title { font-size: 13px; font-weight: 600; color: var(--baf-brand); margin-bottom: 4px; }
+    .baf-un-date { font-size: 11px; color: var(--baf-text-faint); margin-bottom: 4px; }
+    .baf-update-notice ul { margin: 0 0 10px; padding-left: 18px; }
+    .baf-update-notice li { margin-bottom: 2px; }
+    .baf-un-btn {
+      padding: 3px 16px; border: 1px solid var(--baf-border); border-radius: 6px;
+      background: var(--baf-bg); color: var(--baf-text-sub); font-size: 12px;
+      font-family: inherit; cursor: pointer; transition: all 0.15s;
+    }
+    .baf-un-btn:hover { border-color: #fb7299; color: #fb7299; }
+    /* 工具栏标题旁的当前版本号 */
+    .baf-ver { font-size: 11px; font-weight: 400; color: var(--baf-text-faint); }
   `;
   document.head.appendChild(style);
 
@@ -243,7 +267,7 @@
   const STORAGE_KEY = 'baf_settings';
 
   // ========== 工具函数（来自 BAFCore 三端共享，见根目录 core.js） ==========
-  const { esc, debounce, daysLeft, formatDate, calcMatch, getMatchLevel, getMatchText, getCategoryIcon, fetchRawActivities, browserFetchOne, transformActivities } = BAFCore;
+  const { esc, isSafeHttpUrl, debounce, daysLeft, formatDate, calcMatch, getMatchLevel, getMatchText, getCategoryIcon, fetchRawActivities, browserFetchOne, transformActivities } = BAFCore;
 
   // ========== 收藏 ==========
   let favMap = new Map(); // id -> {id, title, url, endDate}，数据源 settings.favorites（localStorage）
@@ -291,6 +315,44 @@
     el.textContent = text;
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { el.className = 'baf-toast'; }, 3200);
+  }
+
+  // ========== 更新提示 ==========
+  // 升级后右下角弹一次更新内容；点「知道了」才落版本基线，没点的话下次打开还会弹（保证感知到）。
+  // 基线与设置分开存：首次安装先记基线，否则之后第一次升级会被当成首装而漏提示。
+  function saveVersionMarker() {
+    try { localStorage.setItem('baf_last_version', META.version); } catch (e) { /* 存不上就下次再提示 */ }
+  }
+
+  function checkUpdateNotice() {
+    if (!META.version || !document.body) return;
+    let last = null;
+    try { last = localStorage.getItem('baf_last_version'); } catch (e) { /* 忽略 */ }
+    if (last === null) return saveVersionMarker();
+    if (last === META.version) return;
+    const entry = (META.changelog || []).find(c => c && c.version === META.version);
+    const notes = entry && Array.isArray(entry.notes) ? entry.notes.filter(n => typeof n === 'string') : [];
+    // 当前版本没写 changelog（如纯修更新源）就静默记基线，不弹空卡打扰
+    if (!notes.length) return saveVersionMarker();
+    renderUpdateNotice(notes, entry.date);
+  }
+
+  function renderUpdateNotice(notes, date) {
+    if (document.getElementById('baf-update-notice')) return;
+    const box = document.createElement('div');
+    box.id = 'baf-update-notice';
+    box.className = 'baf-update-notice';
+    box.innerHTML = `
+      <div class="baf-un-title">✨ 已更新到 v${esc(META.version)}</div>
+      ${date ? `<div class="baf-un-date">${esc(String(date))}</div>` : ''}
+      <ul>${notes.slice(0, 4).map(n => `<li>${esc(n)}</li>`).join('')}</ul>
+      <button type="button" class="baf-un-btn">知道了</button>
+    `;
+    box.querySelector('.baf-un-btn').addEventListener('click', () => {
+      box.remove();
+      saveVersionMarker();
+    });
+    document.body.appendChild(box);
   }
 
   // ========== 暗色模式检测 ==========
@@ -433,7 +495,7 @@
 
     toolbar.innerHTML = `
       <div class="baf-header">
-        <div class="baf-title">🏀 B站活动筛选助手</div>
+        <div class="baf-title">${LOGO_HTML} B站活动筛选助手${META.version ? `<span class="baf-ver">v${esc(META.version)}</span>` : ''}</div>
         <div class="baf-header-actions">
           <button type="button" class="baf-icon-btn" id="baf-dock-btn" title="停靠到页面右侧">⇥</button>
           <button type="button" class="baf-icon-btn" id="baf-undock-btn" title="恢复页面内显示">⇤</button>
@@ -450,7 +512,7 @@
         <span class="baf-filter-label">分类</span>
         <div class="baf-filter-btns" id="baf-cat-btns">
           <span class="baf-filter-btn ${settings.filters.category === 'all' ? 'active' : ''}" data-cat="all">全部</span>
-          ${categories.map(c => `<span class="baf-filter-btn ${settings.filters.category === c ? 'active' : ''}" data-cat="${c}">${c}</span>`).join('')}
+          ${categories.map(c => `<span class="baf-filter-btn ${settings.filters.category === c ? 'active' : ''}" data-cat="${esc(c)}">${esc(c)}</span>`).join('')}
         </div>
       </div>
       <div class="baf-filter-row">
@@ -566,7 +628,7 @@
           ${matchBadge ? `<div class="baf-match-wrap">${matchBadge}</div>` : ''}
           <div class="baf-activity-item-footer">
             <span class="${daysClass}">${daysText}</span>
-            ${a.url ? '<span style="color:#fb7299;">点击投稿 →</span>' : ''}
+            ${isSafeHttpUrl(a.url) ? '<span style="color:#fb7299;">点击投稿 →</span>' : ''}
           </div>
         </div>
       `;
@@ -580,7 +642,7 @@
           return;
         }
         const url = item.dataset.url;
-        if (url) window.open(url, '_blank');
+        if (isSafeHttpUrl(url)) window.open(url, '_blank');
       });
     });
   }
@@ -761,6 +823,7 @@
     loadSettings();
     refreshFavMap();
     applyDarkMode();
+    checkUpdateNotice();
     const themeObserver = new MutationObserver(applyDarkMode);
     themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     if (document.body) themeObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });

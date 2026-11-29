@@ -1,19 +1,21 @@
 /**
- * 构建脚本（零依赖）：单一源 core.js 同步到三端
+ * 构建后处理脚本（零依赖）：vite build 之后运行
  *
+ * 油猴脚本改由 vite-plugin-monkey 生成（见 vite.config.mjs），本脚本负责其余三件事：
  * 1. 复制 core.js → public/core.js（Web版）与 extension/core.js（Chrome扩展）
- * 2. 将 core.js 内联进 user.src.js 的占位符，生成 bilibili-activity-filter.user.js
- *    版本号自动取自 package.json，保证三端一致
- * 3. 将 package.json 的 version 同步写入 extension/manifest.json
+ * 2. 将 package.json 的 version 同步写入 extension/manifest.json
  *    （扩展商店更新包以此校验版本，漂移会被拒收，必须一起改）
+ * 3. 校验 dist/ 油猴脚本后复制到仓库根目录——它是 @updateURL/@downloadURL 的目标文件，
+ *    必须入库；校验不过就拒发布，宁可不构建也不能带病上线
  *
- * 修改 core.js 或 user.src.js 后必须运行：npm run build
+ * 完整构建：npm run build（= vite build && node scripts/build.js）
  */
 const fs = require('fs');
 const path = require('path');
 
 const root = path.join(__dirname, '..');
 const pkg = require(path.join(root, 'package.json'));
+const version = pkg.version;
 
 const core = fs.readFileSync(path.join(root, 'core.js'), 'utf8');
 
@@ -27,18 +29,51 @@ const manifest = fs.readFileSync(manifestPath, 'utf8');
 if (!/"version"\s*:/.test(manifest)) {
   throw new Error('manifest.json 缺少 version 字段');
 }
-fs.writeFileSync(manifestPath, manifest.replace(/("version"\s*:\s*")[^"]*(")/, `$1${pkg.version}$2`));
+fs.writeFileSync(manifestPath, manifest.replace(/("version"\s*:\s*")[^"]*(")/, `$1${version}$2`));
 
-// 3. 生成油猴脚本（内联 core + 注入版本号）
-const src = fs.readFileSync(path.join(root, 'user.src.js'), 'utf8');
-const version = pkg.version;
-if (!src.includes('// __BAF_CORE__')) {
-  throw new Error('user.src.js 缺少 // __BAF_CORE__ 占位符');
+// 3. 油猴脚本落盘校验：vite-plugin-monkey 产物先落 dist/，全部校验通过才覆盖根目录的更新源文件
+const distUserPath = path.join(root, 'dist', 'bilibili-activity-filter.user.js');
+if (!fs.existsSync(distUserPath)) {
+  throw new Error('dist/bilibili-activity-filter.user.js 不存在，请先运行 vite build（npm run build 已包含）');
 }
-const user = src
-  .replace('// __BAF_CORE__', core)
-  .replace(/^\/\/ @version\s+.*$/m, `// @version      ${version}`);
+const user = fs.readFileSync(distUserPath, 'utf8');
+
+// 解析 ==UserScript== 头部为 { key: [value, ...] }，注释对齐空白不参与校验
+const header = user.match(/\/\/ ==UserScript==([\s\S]*?)\/\/ ==\/UserScript==/);
+const meta = {};
+if (header) {
+  for (const line of header[1].split('\n')) {
+    const m = line.match(/^\s*\/\/\s*@([^\s]+)\s*(.*?)\s*$/);
+    if (m) (meta[m[1]] = meta[m[1]] || []).push(m[2]);
+  }
+}
+const metaValue = (key) => (meta[key] || [])[0];
+
+// AGENT.md 约束：更新源必须走 gh-proxy.com 镜像（不用裸 raw（国内不通）、不用 jsDelivr/ghfast（缓存太久）），
+// 且两个 URL 必须指向根目录同一份文件，否则版本号对不上会反复提示更新
+const updateURL = 'https://gh-proxy.com/https://raw.githubusercontent.com/zengCodes/bilibili-activity-filter/main/bilibili-activity-filter.user.js';
+
+const fail = (msg) => { throw new Error(`油猴脚本校验失败，拒发布：${msg}`); };
+if (!header) fail('缺少 ==UserScript== 头部');
+if (metaValue('version') !== version) fail(`@version 应为 ${version}，实际「${metaValue('version')}」`);
+if (metaValue('name') !== 'B站活动筛选助手') fail(`@name 与预期不符，实际「${metaValue('name')}」`);
+if (!metaValue('name:zh-CN')) fail('缺少 @name:zh-CN');
+if (!metaValue('description:zh-CN')) fail('缺少 @description:zh-CN');
+if (metaValue('updateURL') !== updateURL) fail(`@updateURL 应为 gh-proxy 镜像地址，实际「${metaValue('updateURL')}」`);
+if (metaValue('downloadURL') !== updateURL) fail(`@downloadURL 必须与 @updateURL 同址（gh-proxy 镜像），实际「${metaValue('downloadURL')}」`);
+if (metaValue('match') !== 'https://www.bilibili.com/blackboard/era/reward-activity-list-page.html*') fail(`@match 与预期不符，实际「${metaValue('match')}」`);
+if (metaValue('grant') !== 'none') fail(`@grant 应为 none，实际「${metaValue('grant')}」`);
+if ((meta.tag || []).length !== 5) fail(`@tag 应为 5 条，实际 ${(meta.tag || []).length} 条`);
+// BAF_META：版本号注入成功（changelog 由 vite.config.mjs 构建期校验）；BAF_LOGO：icon48.png 已内联为 data URI
+// （产物中 LOGO_HTML 模板保留变量引用，data URI 在变量定义处内联，故按「@icon 之外还有一处 data URI」判断）
+if (!new RegExp(`version:\\s*"${version.replace(/\./g, '\\.')}"`).test(user)) fail(`BAF_META 中未找到版本号 ${version}`);
+if (!user.includes('class="baf-title-logo"') || (user.match(/data:image\/png;base64/g) || []).length < 2) {
+  fail('BAF_LOGO 的 icon48 data URI 未内联（@icon 头部之外应另有一处 data URI）');
+}
+for (const p of ['__BAF_CORE__', '__BAF_META__', '__BAF_LOGO__']) {
+  if (user.includes(p)) fail(`残留构建占位符 ${p}`);
+}
 
 fs.writeFileSync(path.join(root, 'bilibili-activity-filter.user.js'), user);
 
-console.log(`构建完成: public/core.js, extension/core.js, extension/manifest.json(v${version}), bilibili-activity-filter.user.js`);
+console.log(`构建完成: public/core.js, extension/core.js, extension/manifest.json(v${version}), bilibili-activity-filter.user.js(v${version}, vite-plugin-monkey 产物校验通过已落盘)`);
