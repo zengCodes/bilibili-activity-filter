@@ -182,7 +182,8 @@
     min-width: 60px;
     flex-shrink: 0;
   }
-  .filter-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  /* flex:1 + basis 0 让按钮组贴着 label 占满右侧剩余宽、永不整体掉行，超出由内部 wrap 逐个换行 */
+  .filter-btns { display: flex; flex-wrap: wrap; gap: 8px; flex: 1; min-width: 0; }
   .filter-btn {
     padding: 5px 14px;
     border: 1px solid var(--border);

@@ -15,6 +15,7 @@
   --baf-border: #e3e5e7;
   --baf-brand: #fb7299;
   --baf-contrast: #fff;
+  --baf-scrollbar: rgba(0,0,0,0.18);
 }
 .baf-dark {
   --baf-bg: #1e1e20;
@@ -28,6 +29,7 @@
   --baf-text-faint: #70707a;
   --baf-text-warning: #d9b13b;
   --baf-border: #3a3a3f;
+  --baf-scrollbar: rgba(255,255,255,0.22);
 }
 
 /* 筛选工具栏 */
@@ -124,10 +126,13 @@
   flex-shrink: 0;
 }
 
+/* flex:1 + basis 0 让按钮组贴着 label 占满右侧剩余宽、永不整体掉行，超出由内部 wrap 逐个换行 */
 .baf-filter-btns {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+  flex: 1;
+  min-width: 0;
 }
 
 .baf-filter-btn {
@@ -535,6 +540,12 @@ body:not(.baf-panel-open) #baf-panel { display: none; }
   gap: 10px;
   padding: 12px 14px;
 }
+/* 面板内滚动条：细条圆角、半透明灰、悬停变品牌粉；只作用于插件容器，不污染B站整站 */
+#baf-panel .baf-activity-list { scrollbar-width: thin; scrollbar-color: var(--baf-scrollbar) transparent; }
+#baf-panel .baf-activity-list::-webkit-scrollbar { width: 6px; }
+#baf-panel .baf-activity-list::-webkit-scrollbar-track { background: transparent; }
+#baf-panel .baf-activity-list::-webkit-scrollbar-thumb { background: var(--baf-scrollbar); border-radius: 3px; }
+#baf-panel .baf-activity-list::-webkit-scrollbar-thumb:hover { background: var(--baf-brand); }
 #baf-panel .baf-activity-item { padding: 12px; }
 #baf-panel .baf-activity-item:hover { transform: none; }
 #baf-panel .baf-empty { padding: 40px 16px; }

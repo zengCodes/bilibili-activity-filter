@@ -49,6 +49,11 @@
     return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
+  // 活动外链只放行 https：act_url 来自接口，esc 只防属性逃逸，防不了 javascript: 等伪协议被 window.open 执行
+  function isSafeHttpUrl(u) {
+    return typeof u === 'string' && /^https:\/\//i.test(u);
+  }
+
   // 每次现取，避免页面跨午夜后剩余天数全错
   function today() {
     return new Date();
@@ -377,7 +382,7 @@
   const BAFCore = {
     API_URL, PAGE_SIZE, WEB_LOCATION,
     CATEGORY_RULES, FALLBACK_CATEGORY, DYNAMIC_CATEGORY_THRESHOLD, CLUSTER_TAG_BLOCKLIST,
-    esc, today, debounce, daysLeft, formatDate, formatDateShort, formatTimestamp,
+    esc, isSafeHttpUrl, today, debounce, daysLeft, formatDate, formatDateShort, formatTimestamp,
     calcMatch, getMatchLevel, getMatchText,
     getCategoryIcon, getRewardWeight,
     fetchRawActivities, nodeFetchOne, browserFetchOne,

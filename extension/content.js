@@ -23,7 +23,7 @@
   };
 
   // ========== 工具函数（来自 BAFCore 三端共享，见根目录 core.js） ==========
-  const { esc, debounce, daysLeft, formatDate, calcMatch, getMatchLevel, getCategoryIcon, fetchRawActivities, browserFetchOne, transformActivities } = BAFCore;
+  const { esc, isSafeHttpUrl, debounce, daysLeft, formatDate, calcMatch, getMatchLevel, getCategoryIcon, fetchRawActivities, browserFetchOne, transformActivities } = BAFCore;
 
   // ========== 收藏 ==========
   let favMap = new Map(); // id -> {id, title, url, endDate}，数据源 settings.savedActivities（chrome.storage.sync）
@@ -264,7 +264,7 @@
         <span class="baf-filter-label">分类</span>
         <div class="baf-filter-btns" id="baf-cat-btns">
           <span class="baf-filter-btn ${settings.filters.category === 'all' ? 'active' : ''}" data-cat="all">全部</span>
-          ${categories.map(c => `<span class="baf-filter-btn ${settings.filters.category === c ? 'active' : ''}" data-cat="${c}">${c}</span>`).join('')}
+          ${categories.map(c => `<span class="baf-filter-btn ${settings.filters.category === c ? 'active' : ''}" data-cat="${esc(c)}">${esc(c)}</span>`).join('')}
         </div>
       </div>
       <div class="baf-filter-row">
@@ -411,7 +411,7 @@
           ${matchBadge ? `<div class="baf-match-wrap">${matchBadge}</div>` : ''}
           <div class="baf-activity-item-footer">
             <span class="${daysClass}">${daysText}</span>
-            ${a.url ? '<span style="color:#fb7299;">点击投稿 →</span>' : ''}
+            ${isSafeHttpUrl(a.url) ? '<span style="color:#fb7299;">点击投稿 →</span>' : ''}
           </div>
         </div>
       `;
@@ -426,7 +426,7 @@
           return;
         }
         const url = item.dataset.url;
-        if (url) window.open(url, '_blank');
+        if (isSafeHttpUrl(url)) window.open(url, '_blank');
       });
     });
   }
