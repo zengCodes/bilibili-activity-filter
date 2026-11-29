@@ -1,14 +1,19 @@
 /**
  * 构建后处理脚本（零依赖）：vite build 之后运行
  *
- * 油猴脚本改由 vite-plugin-monkey 生成（见 vite.config.mjs），本脚本负责其余三件事：
- * 1. 复制 core.js → public/core.js（Web版）与 extension/core.js（Chrome扩展）
- * 2. 将 package.json 的 version 同步写入 extension/manifest.json
- *    （扩展商店更新包以此校验版本，漂移会被拒收，必须一起改）
+ * 三段式产线（参考 sniffer-panel）：源码 → 构建产物目录 → 商店包
+ * 1. 复制 core.js → public/core.js（Web版）
+ * 2. 装配 dist-extension/（扩展构建产物目录，可直接 edge://extensions 加载调试）：
+ *    - 递归复制 extension/ 全部源码（manifest.json、background.js、content.js、
+ *      content.css、popup.html、popup.js、_locales/、icons/）
+ *    - 写入 core.js（manifest 的 content_scripts 引用它）
+ *    - manifest.json 的 version 注入 package.json 版本（商店更新包以此校验，漂移会被拒收）
+ *    extension/ 保持纯源码，不再混入任何副本
  * 3. 校验 dist/ 油猴脚本后复制到仓库根目录——它是 @updateURL/@downloadURL 的目标文件，
  *    必须入库；校验不过就拒发布，宁可不构建也不能带病上线
  *
  * 完整构建：npm run build（= vite build && node scripts/build.js）
+ * 打商店包：npm run pack（= 本脚本之后由 scripts/pack.js 从 dist-extension/ 打 zip）
  */
 const fs = require('fs');
 const path = require('path');
@@ -19,17 +24,22 @@ const version = pkg.version;
 
 const core = fs.readFileSync(path.join(root, 'core.js'), 'utf8');
 
-// 1. 同步到 Web 版与扩展
+// 1. 同步到 Web 版
 fs.writeFileSync(path.join(root, 'public', 'core.js'), core);
-fs.writeFileSync(path.join(root, 'extension', 'core.js'), core);
 
-// 2. 同步版本号到扩展 manifest（只替换 version 行，保留 manifest 其余格式与内容）
-const manifestPath = path.join(root, 'extension', 'manifest.json');
-const manifest = fs.readFileSync(manifestPath, 'utf8');
-if (!/"version"\s*:/.test(manifest)) {
+// 2. 装配扩展产物目录 dist-extension/（每次全量重建，源码目录有脏东西不会带进包里）
+const extSrc = path.join(root, 'extension');
+const extOut = path.join(root, 'dist-extension');
+fs.rmSync(extOut, { recursive: true, force: true });
+fs.cpSync(extSrc, extOut, { recursive: true });
+fs.writeFileSync(path.join(extOut, 'core.js'), core);
+
+const extManifestPath = path.join(extOut, 'manifest.json');
+const extManifest = fs.readFileSync(extManifestPath, 'utf8');
+if (!/"version"\s*:/.test(extManifest)) {
   throw new Error('manifest.json 缺少 version 字段');
 }
-fs.writeFileSync(manifestPath, manifest.replace(/("version"\s*:\s*")[^"]*(")/, `$1${version}$2`));
+fs.writeFileSync(extManifestPath, extManifest.replace(/("version"\s*:\s*")[^"]*(")/, `$1${version}$2`));
 
 // 3. 油猴脚本落盘校验：vite-plugin-monkey 产物先落 dist/，全部校验通过才覆盖根目录的更新源文件
 const distUserPath = path.join(root, 'dist', 'bilibili-activity-filter.user.js');
@@ -76,4 +86,4 @@ for (const p of ['__BAF_CORE__', '__BAF_META__', '__BAF_LOGO__']) {
 
 fs.writeFileSync(path.join(root, 'bilibili-activity-filter.user.js'), user);
 
-console.log(`构建完成: public/core.js, extension/core.js, extension/manifest.json(v${version}), bilibili-activity-filter.user.js(v${version}, vite-plugin-monkey 产物校验通过已落盘)`);
+console.log(`构建完成: public/core.js, dist-extension/(v${version}), bilibili-activity-filter.user.js(v${version}, vite-plugin-monkey 产物校验通过已落盘)`);

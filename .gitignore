@@ -5,6 +5,7 @@ node_modules/
 # 打包产物
 *.zip
 dist/
+dist-extension/
 
 # 私人笔记与推广素材（不入库）
 .workbuddy/
@@ -12,3 +13,6 @@ juejin-article/
 
 # 调试文件（不入库）
 debug/
+
+# ZCode 工具的工作区状态
+.zcode/

@@ -56,13 +56,14 @@ bilibili-activity-filter/
 │   ├── core.js                        # 构建产物（npm run build 从根目录复制）
 │   ├── data.js                        # 离线fallback数据（npm run update-data 自动生成）
 │   ├── logo.png / store-logo-300.png  # 图标资源
-├── extension/                         # Chrome扩展（MV3）
-│   ├── core.js                        # 构建产物（npm run build 从根目录复制）
+├── extension/                         # Chrome扩展源码（MV3，纯源码）
 │   ├── manifest.json / background.js / content.js / content.css / popup.html / popup.js
+├── dist-extension/                    # 扩展构建产物（npm run build 装配：edge://extensions 加载调试、pack 打 zip 都用它）
 ├── scripts/                           # 构建与数据脚本
-│   ├── build.js                       # vite build 后处理：同步 core.js 到 Web/扩展 + 校验油猴产物落盘
+│   ├── build.js                       # vite build 后处理：装配 dist-extension/ + 同步 public/core.js + 校验油猴产物落盘
+│   ├── pack.js                        # 从 dist-extension/ 打 chrome/edge 两个 zip（自动清理旧版本包）
 │   └── update-data.js                 # 抓取B站最新活动 → 生成 public/data.js
-├── dist/                              # vite build 产物目录（gitignore，scripts/build.js 校验后复制到根目录）
+├── dist/                              # vite build 中间产物（gitignore，油猴脚本校验后复制到根目录）
 ├── debug/                             # 本地回归页
 │   └── panel-repro.html               # 复刻B站环境，验证停靠面板卡片高度与滚动
 ├── bilibili-activity-filter.user.js   # 油猴脚本（构建产物，勿直接编辑；@updateURL 指向它）
@@ -81,7 +82,7 @@ npm run dev          # 油猴脚本热更开发：Tampermonkey 安装 http://loc
 npm run build        # vite build 生成油猴脚本 + 同步 core.js 到 public/、extension/ + 产物校验落盘到根目录
 npm run dev:web      # 启动 Web 版后端服务（同 npm start）
 npm run update-data  # 抓取B站最新活动，更新离线fallback数据（发布/提交前运行）
-npm run pack         # 校验三端版本一致并打包扩展（zip 不入库）
+npm run pack         # 从 dist-extension/ 打 chrome/edge 两个 zip（自动清理旧版本包，zip 不入库）
 npm start            # 启动服务（prestart 自动先 build）
 ```
 
