@@ -66,14 +66,14 @@ const updateURL = 'https://gh-proxy.com/https://raw.githubusercontent.com/zengCo
 const fail = (msg) => { throw new Error(`油猴脚本校验失败，拒发布：${msg}`); };
 if (!header) fail('缺少 ==UserScript== 头部');
 if (metaValue('version') !== version) fail(`@version 应为 ${version}，实际「${metaValue('version')}」`);
-if (metaValue('name') !== 'B站活动筛选助手') fail(`@name 与预期不符，实际「${metaValue('name')}」`);
+if (metaValue('name') !== '🏀B站｜哔哩哔哩｜bilibili 投稿活动筛选助手') fail(`@name 与预期不符，实际「${metaValue('name')}」`);
 if (!metaValue('name:zh-CN')) fail('缺少 @name:zh-CN');
 if (!metaValue('description:zh-CN')) fail('缺少 @description:zh-CN');
 if (metaValue('updateURL') !== updateURL) fail(`@updateURL 应为 gh-proxy 镜像地址，实际「${metaValue('updateURL')}」`);
 if (metaValue('downloadURL') !== updateURL) fail(`@downloadURL 必须与 @updateURL 同址（gh-proxy 镜像），实际「${metaValue('downloadURL')}」`);
 if (metaValue('match') !== 'https://www.bilibili.com/blackboard/era/reward-activity-list-page.html*') fail(`@match 与预期不符，实际「${metaValue('match')}」`);
 if (metaValue('grant') !== 'none') fail(`@grant 应为 none，实际「${metaValue('grant')}」`);
-if ((meta.tag || []).length !== 5) fail(`@tag 应为 5 条，实际 ${(meta.tag || []).length} 条`);
+if ((meta.tag || []).length !== 6) fail(`@tag 应为 6 条，实际 ${(meta.tag || []).length} 条`);
 // BAF_META：版本号注入成功（changelog 由 vite.config.mjs 构建期校验）；BAF_LOGO：icon48.png 已内联为 data URI
 // （产物中 LOGO_HTML 模板保留变量引用，data URI 在变量定义处内联，故按「@icon 之外还有一处 data URI」判断）
 if (!new RegExp(`version:\\s*"${version.replace(/\./g, '\\.')}"`).test(user)) fail(`BAF_META 中未找到版本号 ${version}`);
