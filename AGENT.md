@@ -49,7 +49,9 @@
 - commit 用 `type: 中文描述`，类型就那五个：`feat` `fix` `style` `docs` `chore`。升版的提交把版本号带上
 - 这仓库的 commit 有时会在 `git add` 之前被外部工具抢先建好，导致报 `nothing to commit`。用 `git log origin/main..HEAD` 看一眼，能推就直接 `git push`，别重复提交
 - 商店上传、ScriptCat 更新都由用户自己做。我们只负责产出正确的 zip 和 `user.js`，并告诉他文件在哪
-- 发版两件事一起做：`changelog.json` 顶部加一条（只写用户感知得到的变化，脚本内更新提示卡靠它）；Greasy Fork / ScriptCat 后台的版本说明填同一份内容。`userscript-description.md` 不再放更新记录（商店页自带版本历史，脚本内也有提示卡），只有安装方式或功能大变时才动它
+- 发版时一起做：`changelog.json` 顶部加一条（只写用户感知得到的变化，脚本内更新提示卡靠它）；Greasy Fork / ScriptCat 后台的版本说明填同一份内容。`userscript-description.md` 不再放更新记录（商店页自带版本历史，脚本内也有提示卡），只有安装方式或功能大变时才动它
+- 版本 tag 由 `npm run pack` 幂等补上：产物已提交才打，没提交就等 commit 后重跑 pack，再 `git push origin vX.Y.Z`
+- 脚本市场「源代码同步」的两个地址跟 tag 走：`https://testingcf.jsdelivr.net/gh/zengCodes/bilibili-activity-filter@vX.Y.Z/bilibili-activity-filter.user.js`，说明文档换成同一 tag 的 `userscript-description.md`，发版后去 ScriptCat 后台换。jsDelivr 的具体 tag 是 immutable、首次请求即回源；`@main` / `@latest` 都是 12 小时缓存，别用
 - 脚本头的 `@updateURL` / `@downloadURL` 走 `gh-proxy.com` 镜像，是用户端的第二条更新通道（商店那版没跟上时靠它）。别换成裸 `raw.githubusercontent.com`（国内不通），也别用 jsDelivr——`@main` 缓存约 12 小时，版本要等半天才可见。`ghfast.top` 实测也带较长缓存（推完 10 分钟仍是旧内容），别再用。两个地址必须指向同一份内容，否则版本号对不上会反复提示更新
 - 仓库目前是公开的（匿名就能打开），但口径不变：不引导别人 clone、提 Issue 或 PR，统一引导到脚本页评论区
 
@@ -99,7 +101,7 @@ dist-extension/                扩展构建产物：edge://extensions 加载调�
 public/index.html              Web 版界面
 server.js                      Express 代理，缓存一小时
 data.js                        40 条离线兜底数据
-scripts/build.js|pack.js       构建后处理（装配 dist-extension/ + 油猴落盘校验）和打包（从产物目录出包）
+scripts/build.js|pack.js       构建后处理（装配 dist-extension/ + 油猴落盘校验）和打包（从产物目录出包，顺带幂等补发版 tag）
 userscript-description.md      脚本商店描述（不放更新记录），安装方式或功能大变时同步
 ```
 

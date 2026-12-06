@@ -10,12 +10,15 @@
  *   （同一份扩展，仅按目标商店区分命名，Edge 商店上传用 edge 版）
  * - 打包前自动清理旧版本 zip（版本号 ≠ 当前的同前缀包），防止根目录积累
  * - 打包时逐条目自检，发现反斜杠则删除产物并以失败退出，坏包不会留下
+ * - 两个 zip 都落盘后幂等补版本 tag v{version}（annotated）：只在该版本产物已提交时打，
+ *   脚本市场的源码同步地址靠这个 tag 做 immutable 快照
  *
  * 前置：先运行 npm run build（本脚本只打包，不构建）
  * 运行：node scripts/pack.js（或 npm run pack）
  */
 const fs = require('fs');
 const path = require('path');
+const { execFileSync } = require('child_process');
 const archiver = require('archiver');
 
 const root = path.join(__dirname, '..');
@@ -59,6 +62,40 @@ const fail = (msg) => {
   process.exitCode = 1;
 };
 
+// 在仓库根目录执行 git；git 不可用等一律返回 null，不连累打包
+const runGit = (args) => {
+  try {
+    return execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
+  } catch {
+    return null;
+  }
+};
+
+// 幂等补发版 tag v{version}。只有根目录产物已提交（工作区对该文件无变更）才打，
+// tag 必须指向包含本版本产物的 commit；未提交时只提示，commit 后重跑 npm run pack 自动补上
+const createVersionTag = () => {
+  const tagName = `v${pkg.version}`;
+  if (runGit(['tag', '-l', tagName])) {
+    console.log(`git tag ${tagName} 已存在，跳过`);
+    return;
+  }
+  const dirty = runGit(['status', '--porcelain', '--', 'bilibili-activity-filter.user.js']);
+  if (dirty === null) {
+    console.log('[提示] git 不可用，跳过打 tag（不影响打包产物）');
+    return;
+  }
+  if (dirty) {
+    console.log(`[提示] bilibili-activity-filter.user.js 尚未提交，暂不打 ${tagName}；commit 后重跑 npm run pack 即自动补上`);
+    return;
+  }
+  try {
+    execFileSync('git', ['tag', '-a', tagName, '-m', `bilibili-activity-filter ${tagName}`], { cwd: root, stdio: 'inherit' });
+    console.log(`已打 git tag: ${tagName} -> ${runGit(['rev-parse', '--short', 'HEAD'])}（推送：git push origin ${tagName}）`);
+  } catch (error) {
+    console.warn(`[提示] git tag 失败（不影响打包产物）: ${error instanceof Error ? error.message : error}`);
+  }
+};
+
 const output = fs.createWriteStream(outPath);
 const archive = archiver('zip', { zlib: { level: 9 } });
 
@@ -79,6 +116,7 @@ output.on('close', () => {
   if (badEntry) return fail(badEntry.includes('\\') ? `发现反斜杠条目 ${badEntry}` : badEntry);
   fs.copyFileSync(outPath, path.join(root, outNames[1])); // Edge 版 = Chrome 版同内容复制
   console.log(`已生成 ${outNames[0]} 与 ${outNames[1]}（各 ${archive.pointer()} 字节，v${manifest.version}）`);
+  createVersionTag();
 });
 
 archive.pipe(output);
