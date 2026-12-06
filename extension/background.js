@@ -27,7 +27,8 @@ chrome.runtime.onInstalled.addListener((details) => {
         reward: 'all',
         difficulty: 'all',
         search: '',
-        sort: 'days-asc'
+        sort: 'days-asc',
+        onlyFav: false
       },
       savedActivities: []
     });

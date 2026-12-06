@@ -2,7 +2,7 @@
 // @name               🏀B站｜哔哩哔哩｜bilibili 投稿活动筛选助手
 // @name:zh-CN         🏀B站｜哔哩哔哩｜bilibili 投稿活动筛选助手
 // @namespace          https://github.com/zengCodes/bilibili-activity-filter
-// @version            1.2.4
+// @version            1.2.5
 // @author             zengCodes
 // @description        B站｜哔哩哔哩｜活动中心｜投稿活动筛选【⚡实时数据】自动拉取B站全部投稿活动（当前170+），上新了刷新就能看到；【🎯智能匹配】填入你的视频类型，每个活动自动算匹配度，⭐高度匹配排前面、绿框高亮；【🧰多维筛选】分类/截止时间/奖励类型一键过滤，关键词搜索、多种排序、收藏和临期红标；【✅一键即用】装完打开活动中心列表页自动出现工具栏，仅该页生效，不碰账号、不收集任何数据
 // @description:zh-CN  B站｜哔哩哔哩｜活动中心｜投稿活动筛选【⚡实时数据】自动拉取B站全部投稿活动（当前170+），上新了刷新就能看到；【🎯智能匹配】填入你的视频类型，每个活动自动算匹配度，⭐高度匹配排前面、绿框高亮；【🧰多维筛选】分类/截止时间/奖励类型一键过滤，关键词搜索、多种排序、收藏和临期红标；【✅一键即用】装完打开活动中心列表页自动出现工具栏，仅该页生效，不碰账号、不收集任何数据
@@ -555,22 +555,29 @@
 			if (typeof module !== "undefined" && module.exports) module.exports = BAFCore;
 		})(typeof window !== "undefined" ? window : globalThis);
 	}))();
-	var changelog_default = [{
-		"version": "1.2.3",
-		"notes": [
-			"收藏保存失败时自动回滚，星标不再「假亮」",
-			"筛选条件跨页面实时同步",
-			"筛选区布局重排，停靠面板下不再错位"
-		]
-	}, {
-		"version": "1.2.0",
-		"notes": ["新增右侧停靠面板：边看原列表边筛选，收起后可从右缘唤回", "分类支持自动聚类：B站新开领域的活动成批出现时会自己长出分类按钮"]
-	}];
+	var changelog_default = [
+		{
+			"version": "1.2.5",
+			"notes": ["筛选条件新增「只看收藏」，与分类/时间/奖励并列", "面板标题 logo 改为内联图片，修复偶发不显示"]
+		},
+		{
+			"version": "1.2.3",
+			"notes": [
+				"收藏保存失败时自动回滚，星标不再「假亮」",
+				"筛选条件跨页面实时同步",
+				"筛选区布局重排，停靠面板下不再错位"
+			]
+		},
+		{
+			"version": "1.2.0",
+			"notes": ["新增右侧停靠面板：边看原列表边筛选，收起后可从右缘唤回", "分类支持自动聚类：B站新开领域的活动成批出现时会自己长出分类按钮"]
+		}
+	];
 	var icon48_default = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAeOSURBVGhD7ZlfbFPXHcf72Mc+Tn1AfSNSlSYx0NLWG9m6drST2qgpAg0GqGOEDJWmxImvEyf+A86/OjjBIYxk9k0cOw6OE4cJiaBUDSKFhImqo1Wgq0AIQZNRVrqhqkmFer7TOdfXvvfcP84S4vZhP+nzkOvj8/v8zjn3+N6Txx77f2gDLvFx2MVSFfViKVziE3zbn0TgoFgAmygQe/gT2EXA3gcIaRz9QJ1MBKiPgNRHrhFntBl10WK+r7wFG2VbSCA1oWuopdIy5vIM5wDQIEGc0XnSGA3AJf6Mz7FqQWyhKlITmkdNGGby39pD+OzdDtytOaErj4Yo0ChBGqMLcMXcdGD4fI8siK13M7GFbjLxHPJ01N/bVoGyst9he/lOfCuEDeXhigLuGIO4Y/NwRXfzuVccdNRhS4svQf7DKj+Tlxnafwg3nL142BAxlGd4YoA3BuKNBXiHZQWdUlITFo3kb9lPYELoRI/QBkHwZti/v0ZVwN69VarPKd11bRh3BjHb2IOH7mhGHt5B4NAgyOHByRXtXEzeFp7k5e/be5ESjsAn+DRSMna7B+XlOzIFVFc3aNoo8TgOY9gZwJxHZPI4TInTIm7ClVjeDU5s4bhSfsEeYuJ8ciOqqhzYs+cAmw3+MzMGnO24740AvjiDNMWn/+ebGwdDglL+q9oetAvNmmSrBZ2RW94w0DQENA+BNA8d5x0NAwf/UqaUf1gb1sg7HNqkjwq5b19dEx74oqwANJ8EaRmq4l01wdZ9dXqPT6/5WaFbk0TikM61R4XU90ee40weLbSAkwtoy3E/sO2S220u27t0EuSHSVc3k2e0JkDeHzbeXqUtU/sL+8AegstxWNN5Ppjz9Wfk0ZYAaUsYzwKpCTfz8vKP1F+FgKbz1abX6VfJSwyDtA3HeXcW7DFBR54y48j/MppwH9PI4/1huowWNNsqqRU3GsnTx4N/1J3QJFhtZrw9GnmGnxaR2KYqADWi20iePts8qAtrElC83lbNtVwot2CH4EWyr0LThnKrqV9XHu1JkPYRUVUAqQ1fM5KXn+d7fI2qBK0tAczOfp75e2TkNG5cv44bF3djIrFLwduYOHsaExPncOHCDJLJU5nvTKYqgetW9HS+p+7b4zKUZwX4h7/JLKP0K6CpPH2WnztXDme9O5OEys/OzqK09NeM8fFxsLh3lEllmHewy7TtmjVrGH19UVy+/PdM27m/varue+ItoH1IV55xJAn4kwVSAXbxqVzyaMsmoqN642Mfk6LSstTAwIBUwL/+rC7g7tLaZvqeel26FvEby1MCw6VyAaWm8pTjTWqpm68D5HvmkEgkmNDi4qIk9eU7y2+rZLjBRH4ECCSlFx9SK24zladvUgMOdednrcBVvyShjH+f1IpQvjJoS/uhfK7zndPVxvIdlKQgFSCI+0zl6Stg7yGpU5qo2gqUpWmpAO6GgfthYK5aK6HkToXUjnK7Wt1PhRX4jGufqjORpzMw4paX0G5TecqRDqnTMUVSmbCOLOUTK/CxAuVnS+lnsNVYvmMU6JQLoIdOZvL0HdbTD1z9FRDXSdzDJZ62AkM/B/qsagatwFS6zVL6ORYxkR/N3gNwiAWm8vIL+JkKaVR3KpJusQLnuVHnxXkupduZ9XNxh7l85yhI58hm+XfgiZzy9PSgszMr2Z1GmZRC5XhhHnkWzPqhy8dEHkdTQFcqe7JH6iLzpvLyscepA+pEPF9YgTM6y0fmVLoN/z0lH+3KKU+OphYQSGVPLEjDgMjLX9rXhGB5JYJvZenetg/3pl7WJuX51ApMWoEPFVzRacfxn8svIVRRieD2dxDcIXGptl098kFawOhkRp4VUB/ZzI88lS8oKNSwYd0zuDbxvCb5Srlz8UW8tKlIky+444BKnhUQHNunKoC9jTmjC8plQ0ec70xZxOiJ5zQSy+X8yY2sTz5PpgCFPIJjwPHUU6oCaJDGaFy55s0KkPnj9pIVzQYd9YN7LZp+VQX8/oBKnnSNTfPuLOCKFitv2KUUIEML+SD6HBavvqiR1IOOeC7x1ypj+CduY7b97ezId40Bx1JlvHsmiDsWWE4BSra+UYx253p0ebXs3FKiac/j2FOEB5MW4M5t6Znpzi5g+lkgacMPXWMp3lkV9B8NxB1boAetwS3LK2AlnO8tAWYswIz0CM7iu3j6mgU/TD37KSY3mR8zwhNz01Pi4JY/aRKsJu7+C1lpk/gi8iR4Z00Qz2Aq3wUsTtHR3wV8xyun42tfZiZwaYP+2ZAcdFttLvvDPJ9ktSh75ZmsnF4RimUksc74RpZjU8kLHXyi1cJdWZSVuxLn7GncBq4oCpgukR6lzWLt2kI3n2i12FmmKEDefeQl83W6BrobZQqw5P4/Wj4LKCqUl1B6+Shl5aKUy+jCOulEwizyWQAl3lysljaAzFjO8K66ke8C6CzcOyv/DuhDZizf5NyB5Mh3AZQNlkKM+vVngo78kuVp/BgFyNBtle5MXUIREq3F42TGspH3yxlr1z5dSotYKusL17e8aX2lb+svXo2++9rWczzbf/nboTetv+l7oWSjn/+uOU9LJ3A68V+nF3g4idVIqgAAAABJRU5ErkJggg==";
 	(function() {
 		"use strict";
 		const META = {
-			version: "1.2.4",
+			version: "1.2.5",
 			changelog: changelog_default.slice(0, 5)
 		};
 		const LOGO_HTML = `<img src="${icon48_default}" class="baf-title-logo" alt="logo">`;
@@ -1095,6 +1102,13 @@
             <span class="baf-filter-btn ${settings.filters.reward === "周边抽奖" ? "active" : ""}" data-reward="周边抽奖">周边抽奖</span>
           </div>
         </div>
+        <div class="baf-filter-row">
+          <span class="baf-filter-label">收藏</span>
+          <div class="baf-filter-btns" id="baf-fav-btns">
+            <span class="baf-filter-btn ${!settings.filters.onlyFav ? "active" : ""}" data-only-fav="0">全部</span>
+            <span class="baf-filter-btn ${settings.filters.onlyFav ? "active" : ""}" data-only-fav="1">⭐ 只看收藏</span>
+          </div>
+        </div>
       </div>
       <div class="baf-search-row">
         <input type="text" class="baf-search-input" id="baf-search" placeholder="搜索活动名称、标签..." value="${esc(settings.filters.search || "")}" />
@@ -1317,12 +1331,25 @@
 				renderActivityList();
 			});
 			const favToggle = document.getElementById("baf-fav-toggle");
-			favToggle.addEventListener("click", () => {
-				settings.filters.onlyFav = !settings.filters.onlyFav;
+			const favBtns = Array.from(document.querySelectorAll("#baf-fav-btns .baf-filter-btn"));
+			const syncFavUI = () => {
 				favToggle.classList.toggle("active", settings.filters.onlyFav);
 				favToggle.textContent = settings.filters.onlyFav ? "⭐ 只看收藏" : "☆ 只看收藏";
+				favBtns.forEach((b) => b.classList.toggle("active", b.dataset.onlyFav === (settings.filters.onlyFav ? "1" : "0")));
+			};
+			favToggle.addEventListener("click", () => {
+				settings.filters.onlyFav = !settings.filters.onlyFav;
+				syncFavUI();
 				saveSettings();
 				renderActivityList();
+			});
+			favBtns.forEach((btn) => {
+				btn.addEventListener("click", () => {
+					settings.filters.onlyFav = btn.dataset.onlyFav === "1";
+					syncFavUI();
+					saveSettings();
+					renderActivityList();
+				});
 			});
 			const filterToggle = document.getElementById("baf-filter-toggle");
 			const expandable = document.getElementById("baf-filter-expandable");

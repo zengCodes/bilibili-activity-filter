@@ -18,7 +18,8 @@
       reward: 'all',
       difficulty: 'all',
       search: '',
-      sort: 'days-asc'
+      sort: 'days-asc',
+      onlyFav: false // 只看收藏
     }
   };
 
@@ -149,7 +150,7 @@
       if (settingsResp.success && settingsResp.settings) {
         settings = { ...settings, ...settingsResp.settings };
         // 旧版本存档可能缺字段：先铺默认值再覆盖，保证高亮恢复与实际筛选一致
-        settings.filters = { category: 'all', time: 'all', reward: 'all', difficulty: 'all', search: '', sort: 'days-asc', ...(settings.filters || {}) };
+        settings.filters = { category: 'all', time: 'all', reward: 'all', difficulty: 'all', search: '', sort: 'days-asc', onlyFav: false, ...(settings.filters || {}) };
       }
 
       // 从background获取活动数据
@@ -203,6 +204,11 @@
       list = list.filter(a => a.rewardType === f.reward);
     }
 
+    // 只看收藏：星标列表即时生效，取消收藏的卡片会随筛选消失
+    if (f.onlyFav) {
+      list = list.filter(a => favMap.has(a.id));
+    }
+
     if (f.difficulty !== 'all') {
       list = list.filter(a => a.difficulty === f.difficulty);
     }
@@ -247,7 +253,7 @@
 
     toolbar.innerHTML = `
       <div class="baf-header">
-        <div class="baf-title"><img src="${chrome.runtime.getURL('icons/icon48.png')}" class="baf-title-logo" alt="logo"> B站活动筛选助手</div>
+        <div class="baf-title"><img src="__BAF_LOGO_48__" class="baf-title-logo" alt="logo"> B站活动筛选助手</div>
         <div class="baf-header-actions">
           <button type="button" class="baf-icon-btn" id="baf-dock-btn" title="停靠到页面右侧">⇥</button>
           <button type="button" class="baf-icon-btn" id="baf-undock-btn" title="恢复页面内显示">⇤</button>
@@ -283,6 +289,13 @@
           <span class="baf-filter-btn ${settings.filters.reward === '现金瓜分' ? 'active' : ''}" data-reward="现金瓜分">现金瓜分</span>
           <span class="baf-filter-btn ${settings.filters.reward === '固定奖金' ? 'active' : ''}" data-reward="固定奖金">固定奖金</span>
           <span class="baf-filter-btn ${settings.filters.reward === '流量扶持' ? 'active' : ''}" data-reward="流量扶持">流量扶持</span>
+        </div>
+      </div>
+      <div class="baf-filter-row">
+        <span class="baf-filter-label">收藏</span>
+        <div class="baf-filter-btns" id="baf-fav-btns">
+          <span class="baf-filter-btn ${!settings.filters.onlyFav ? 'active' : ''}" data-only-fav="0">全部</span>
+          <span class="baf-filter-btn ${settings.filters.onlyFav ? 'active' : ''}" data-only-fav="1">⭐ 只看收藏</span>
         </div>
       </div>
       <div class="baf-search-row">
@@ -560,6 +573,17 @@
         document.querySelectorAll('#baf-reward-btns .baf-filter-btn').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         settings.filters.reward = btn.dataset.reward;
+        saveSettings();
+        renderActivityList();
+      });
+    });
+
+    // 收藏筛选：只显示已星标的活动
+    document.querySelectorAll('#baf-fav-btns .baf-filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#baf-fav-btns .baf-filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        settings.filters.onlyFav = btn.dataset.onlyFav === '1';
         saveSettings();
         renderActivityList();
       });

@@ -583,6 +583,13 @@ import logoUrl from './extension/icons/icon48.png?inline';
             <span class="baf-filter-btn ${settings.filters.reward === '周边抽奖' ? 'active' : ''}" data-reward="周边抽奖">周边抽奖</span>
           </div>
         </div>
+        <div class="baf-filter-row">
+          <span class="baf-filter-label">收藏</span>
+          <div class="baf-filter-btns" id="baf-fav-btns">
+            <span class="baf-filter-btn ${!settings.filters.onlyFav ? 'active' : ''}" data-only-fav="0">全部</span>
+            <span class="baf-filter-btn ${settings.filters.onlyFav ? 'active' : ''}" data-only-fav="1">⭐ 只看收藏</span>
+          </div>
+        </div>
       </div>
       <div class="baf-search-row">
         <input type="text" class="baf-search-input" id="baf-search" placeholder="搜索活动名称、标签..." value="${esc(settings.filters.search || '')}" />
@@ -847,14 +854,27 @@ import logoUrl from './extension/icons/icon48.png?inline';
       renderActivityList();
     });
 
-    // 只看收藏：与其它筛选一样记忆在 baf_settings；只看收藏状态下取消收藏的卡片会随筛选消失
+    // 只看收藏：摘要行快捷芯片 + 筛选行按钮，两处状态双向同步；取消收藏的卡片会随筛选消失
     const favToggle = document.getElementById('baf-fav-toggle');
-    favToggle.addEventListener('click', () => {
-      settings.filters.onlyFav = !settings.filters.onlyFav;
+    const favBtns = Array.from(document.querySelectorAll('#baf-fav-btns .baf-filter-btn'));
+    const syncFavUI = () => {
       favToggle.classList.toggle('active', settings.filters.onlyFav);
       favToggle.textContent = settings.filters.onlyFav ? '⭐ 只看收藏' : '☆ 只看收藏';
+      favBtns.forEach(b => b.classList.toggle('active', b.dataset.onlyFav === (settings.filters.onlyFav ? '1' : '0')));
+    };
+    favToggle.addEventListener('click', () => {
+      settings.filters.onlyFav = !settings.filters.onlyFav;
+      syncFavUI();
       saveSettings();
       renderActivityList();
+    });
+    favBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        settings.filters.onlyFav = btn.dataset.onlyFav === '1';
+        syncFavUI();
+        saveSettings();
+        renderActivityList();
+      });
     });
 
     // 筛选条件折叠/展开：记忆状态，默认收起压缩首屏（对齐 Web 版演示页）

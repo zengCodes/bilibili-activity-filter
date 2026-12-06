@@ -41,6 +41,15 @@ if (!/"version"\s*:/.test(extManifest)) {
 }
 fs.writeFileSync(extManifestPath, extManifest.replace(/("version"\s*:\s*")[^"]*(")/, `$1${version}$2`));
 
+// 标题 logo 内联为 data URI：不依赖 web_accessible_resources，页面 CSP/扩展上下文失效时也不会裂图
+const extContentPath = path.join(extOut, 'content.js');
+const extContent = fs.readFileSync(extContentPath, 'utf8');
+if (!extContent.includes('__BAF_LOGO_48__')) {
+  throw new Error('content.js 缺少 __BAF_LOGO_48__ 占位符');
+}
+const logo48 = fs.readFileSync(path.join(root, 'extension/icons/icon48.png')).toString('base64');
+fs.writeFileSync(extContentPath, extContent.replace('__BAF_LOGO_48__', `data:image/png;base64,${logo48}`));
+
 // 3. 油猴脚本落盘校验：vite-plugin-monkey 产物先落 dist/，全部校验通过才覆盖根目录的更新源文件
 const distUserPath = path.join(root, 'dist', 'bilibili-activity-filter.user.js');
 if (!fs.existsSync(distUserPath)) {
