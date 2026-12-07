@@ -274,7 +274,7 @@ import logoUrl from './extension/icons/icon48.png?inline';
     filtersExpanded: true, // 筛选条件行是否展开（默认展开，对齐 Web 版演示页）
     filtersExpandedTouched: false, // 用户是否主动点过折叠按钮；旧存档没有此标记，其 false 只是旧默认值
     filters: {
-      category: 'all',
+      categories: [], // 分类多选，空数组表示全部
       time: 'all',
       reward: 'all',
       difficulty: 'all',
@@ -408,6 +408,16 @@ import logoUrl from './extension/icons/icon48.png?inline';
     document.documentElement.classList.toggle('baf-dark', dark);
   }
 
+  // 分类筛选从单选迁到多选：旧存档存的是 category 字符串，统一收敛成 categories 数组
+  function normalizeFilters(raw) {
+    const filters = { categories: [], time: 'all', reward: 'all', difficulty: 'all', search: '', sort: 'days-asc', onlyFav: false, ...(raw || {}) };
+    if (!Array.isArray(filters.categories)) {
+      filters.categories = filters.category && filters.category !== 'all' ? [filters.category] : [];
+    }
+    delete filters.category;
+    return filters;
+  }
+
   function loadSettings() {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
@@ -415,7 +425,7 @@ import logoUrl from './extension/icons/icon48.png?inline';
         const parsed = JSON.parse(saved);
         settings = { ...settings, ...parsed };
         // 旧版本存档可能缺字段：先铺默认值再覆盖，保证高亮恢复与实际筛选一致
-        settings.filters = { category: 'all', time: 'all', reward: 'all', difficulty: 'all', search: '', sort: 'days-asc', onlyFav: false, ...(settings.filters || {}) };
+        settings.filters = normalizeFilters(settings.filters);
         // 旧版默认收起，存档里的 false 分不清是默认值还是用户主动收起；
         // 没有 touched 标记就按新默认展开，避免老用户升级后仍是收起状态
         if (!(parsed && parsed.filtersExpandedTouched)) settings.filtersExpanded = true;
@@ -446,8 +456,9 @@ import logoUrl from './extension/icons/icon48.png?inline';
     let list = [...activities];
     const f = settings.filters;
 
-    if (f.category !== 'all') {
-      list = list.filter(a => (a.categories || [a.category]).includes(f.category));
+    // 分类多选：命中任一已选分类即可（并集）
+    if (f.categories.length) {
+      list = list.filter(a => (a.categories || [a.category]).some(c => f.categories.includes(c)));
     }
 
     if (f.time !== 'all') {
@@ -503,7 +514,7 @@ import logoUrl from './extension/icons/icon48.png?inline';
     // 时间枚举来自固定映射表，无需转义；分类/搜索来自用户输入，必须 esc
     const timeText = { week: '本周截止', month: '本月截止', long: '长期' }[f.time];
     const parts = [];
-    if (f.category !== 'all') parts.push(`分类:<strong>${esc(f.category)}</strong>`);
+    if (f.categories.length) parts.push(`分类:<strong>${esc(f.categories.join('、'))}</strong>`);
     if (timeText) parts.push(`时间:<strong>${timeText}</strong>`);
     if (f.reward !== 'all') parts.push(`奖励:<strong>${esc(f.reward)}</strong>`);
     if (f.search) parts.push(`搜索:<strong>${esc(f.search)}</strong>`);
@@ -561,10 +572,10 @@ import logoUrl from './extension/icons/icon48.png?inline';
       </div>
       <div class="baf-filter-expandable ${settings.filtersExpanded ? 'open' : ''}" id="baf-filter-expandable">
         <div class="baf-filter-row">
-          <span class="baf-filter-label">分类</span>
+          <span class="baf-filter-label" title="可多选，点「全部」清空">分类</span>
           <div class="baf-filter-btns" id="baf-cat-btns">
-            <span class="baf-filter-btn ${settings.filters.category === 'all' ? 'active' : ''}" data-cat="all">全部</span>
-            ${categories.map(c => `<span class="baf-filter-btn ${settings.filters.category === c ? 'active' : ''}" data-cat="${esc(c)}">${esc(c)}</span>`).join('')}
+            <span class="baf-filter-btn ${!settings.filters.categories.length ? 'active' : ''}" data-cat="all">全部</span>
+            ${categories.map(c => `<span class="baf-filter-btn ${settings.filters.categories.includes(c) ? 'active' : ''}" data-cat="${esc(c)}">${esc(c)}</span>`).join('')}
           </div>
         </div>
         <div class="baf-filter-row">
@@ -811,11 +822,25 @@ import logoUrl from './extension/icons/icon48.png?inline';
   const debouncedRender = debounce(() => renderActivityList());
 
   function bindToolbarEvents() {
-    document.querySelectorAll('#baf-cat-btns .baf-filter-btn').forEach(btn => {
+    // 分类多选：点分类切换选中，点「全部」清空；不重渲染工具栏，避免页面内输入焦点丢失
+    const catBtns = Array.from(document.querySelectorAll('#baf-cat-btns .baf-filter-btn'));
+    const syncCatUI = () => {
+      catBtns.forEach(b => {
+        const cat = b.dataset.cat;
+        b.classList.toggle('active', cat === 'all' ? !settings.filters.categories.length : settings.filters.categories.includes(cat));
+      });
+    };
+    catBtns.forEach(btn => {
       btn.addEventListener('click', () => {
-        document.querySelectorAll('#baf-cat-btns .baf-filter-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        settings.filters.category = btn.dataset.cat;
+        const cat = btn.dataset.cat;
+        if (cat === 'all') {
+          settings.filters.categories = [];
+        } else if (settings.filters.categories.includes(cat)) {
+          settings.filters.categories = settings.filters.categories.filter(c => c !== cat);
+        } else {
+          settings.filters.categories = settings.filters.categories.concat(cat);
+        }
+        syncCatUI();
         saveSettings();
         renderActivityList();
       });

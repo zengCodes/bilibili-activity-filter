@@ -13,7 +13,7 @@
     panelDocked: false,   // 是否停靠到页面右侧（dock 模式）
     panelHidden: false,   // dock 模式下面板是否被收起（收起后显示悬浮竖条）
     filters: {
-      category: 'all',
+      categories: [], // 分类多选，空数组表示全部
       time: 'all',
       reward: 'all',
       difficulty: 'all',
@@ -142,6 +142,16 @@
     document.documentElement.classList.toggle('baf-dark', dark);
   }
 
+  // 分类筛选从单选迁到多选：旧存档存的是 category 字符串，统一收敛成 categories 数组
+  function normalizeFilters(raw) {
+    const filters = { categories: [], time: 'all', reward: 'all', difficulty: 'all', search: '', sort: 'days-asc', onlyFav: false, ...(raw || {}) };
+    if (!Array.isArray(filters.categories)) {
+      filters.categories = filters.category && filters.category !== 'all' ? [filters.category] : [];
+    }
+    delete filters.category;
+    return filters;
+  }
+
   // ========== 数据加载 ==========
   async function loadData() {
     try {
@@ -150,7 +160,7 @@
       if (settingsResp.success && settingsResp.settings) {
         settings = { ...settings, ...settingsResp.settings };
         // 旧版本存档可能缺字段：先铺默认值再覆盖，保证高亮恢复与实际筛选一致
-        settings.filters = { category: 'all', time: 'all', reward: 'all', difficulty: 'all', search: '', sort: 'days-asc', onlyFav: false, ...(settings.filters || {}) };
+        settings.filters = normalizeFilters(settings.filters);
       }
 
       // 从background获取活动数据
@@ -186,8 +196,9 @@
     let list = [...activities];
     const f = settings.filters;
 
-    if (f.category !== 'all') {
-      list = list.filter(a => (a.categories || [a.category]).includes(f.category));
+    // 分类多选：命中任一已选分类即可（并集）
+    if (f.categories.length) {
+      list = list.filter(a => (a.categories || [a.category]).some(c => f.categories.includes(c)));
     }
 
     if (f.time !== 'all') {
@@ -267,10 +278,10 @@
         筛选结果 <strong id="baf-result">0</strong>
       </div>
       <div class="baf-filter-row">
-        <span class="baf-filter-label">分类</span>
+        <span class="baf-filter-label" title="可多选，点「全部」清空">分类</span>
         <div class="baf-filter-btns" id="baf-cat-btns">
-          <span class="baf-filter-btn ${settings.filters.category === 'all' ? 'active' : ''}" data-cat="all">全部</span>
-          ${categories.map(c => `<span class="baf-filter-btn ${settings.filters.category === c ? 'active' : ''}" data-cat="${esc(c)}">${esc(c)}</span>`).join('')}
+          <span class="baf-filter-btn ${!settings.filters.categories.length ? 'active' : ''}" data-cat="all">全部</span>
+          ${categories.map(c => `<span class="baf-filter-btn ${settings.filters.categories.includes(c) ? 'active' : ''}" data-cat="${esc(c)}">${esc(c)}</span>`).join('')}
         </div>
       </div>
       <div class="baf-filter-row">
@@ -545,12 +556,25 @@
 
   // ========== 事件绑定 ==========
   function bindToolbarEvents() {
-    // 分类筛选
-    document.querySelectorAll('#baf-cat-btns .baf-filter-btn').forEach(btn => {
+    // 分类多选（并集）：点分类切换选中，点「全部」清空
+    const catBtns = Array.from(document.querySelectorAll('#baf-cat-btns .baf-filter-btn'));
+    const syncCatUI = () => {
+      catBtns.forEach(b => {
+        const cat = b.dataset.cat;
+        b.classList.toggle('active', cat === 'all' ? !settings.filters.categories.length : settings.filters.categories.includes(cat));
+      });
+    };
+    catBtns.forEach(btn => {
       btn.addEventListener('click', () => {
-        document.querySelectorAll('#baf-cat-btns .baf-filter-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        settings.filters.category = btn.dataset.cat;
+        const cat = btn.dataset.cat;
+        if (cat === 'all') {
+          settings.filters.categories = [];
+        } else if (settings.filters.categories.includes(cat)) {
+          settings.filters.categories = settings.filters.categories.filter(c => c !== cat);
+        } else {
+          settings.filters.categories = settings.filters.categories.concat(cat);
+        }
+        syncCatUI();
         saveSettings();
         renderActivityList();
       });

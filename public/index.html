@@ -652,7 +652,7 @@
     </div>
     <div class="filter-expandable" id="filterExpandable">
       <div class="filter-row">
-        <span class="filter-label">分类</span>
+        <span class="filter-label" title="可多选，点「全部」清空">分类</span>
         <div class="filter-btns" id="categoryFilters"></div>
       </div>
       <div class="filter-row">
@@ -736,7 +736,7 @@
 <script>
 // ========== 状态管理 ==========
 const state = {
-  category: 'all',
+  categories: [], // 分类多选，空数组表示全部
   time: 'all',
   reward: 'all',
   difficulty: 'all',
@@ -783,9 +783,9 @@ const { esc, debounce, daysLeft, formatDate, calcMatch, getMatchLevel, getMatchT
 function filterActivities() {
   let list = [...ACTIVITIES];
 
-  // 分类筛选（支持多分类，活动的categories数组中包含即匹配）
-  if (state.category !== 'all') {
-    list = list.filter(a => (a.categories || [a.category]).includes(state.category));
+  // 分类筛选（多选取并集，活动的categories数组中命中任一已选分类即匹配）
+  if (state.categories.length) {
+    list = list.filter(a => (a.categories || [a.category]).some(c => state.categories.includes(c)));
   }
 
   // 时间筛选
@@ -859,12 +859,19 @@ function renderCategoryFilters() {
     const label = cat === 'all' ? '全部' : cat;
     // 多分类活动会被计入多个分类
     const count = cat === 'all' ? ACTIVITIES.length : ACTIVITIES.filter(a => (a.categories || [a.category]).includes(cat)).length;
-    return `<span class="filter-btn ${state.category === cat ? 'active' : ''}" data-cat="${cat}">${label}(${count})</span>`;
+    return `<span class="filter-btn ${(cat === 'all' ? !state.categories.length : state.categories.includes(cat)) ? 'active' : ''}" data-cat="${cat}">${label}(${count})</span>`;
   }).join('');
 
   container.querySelectorAll('.filter-btn').forEach(btn => {
     btn.addEventListener('click', () => {
-      state.category = btn.dataset.cat;
+      const cat = btn.dataset.cat;
+      if (cat === 'all') {
+        state.categories = [];
+      } else if (state.categories.includes(cat)) {
+        state.categories = state.categories.filter(c => c !== cat);
+      } else {
+        state.categories = state.categories.concat(cat);
+      }
       renderCategoryFilters();
       renderCards();
     });
@@ -875,7 +882,7 @@ function renderCategoryFilters() {
 function updateFilterSummary() {
   const parts = [];
   const timeText = { week: '≤7天', month: '≤30天', long: '>30天' }[state.time];
-  if (state.category !== 'all') parts.push(`分类:<strong>${esc(state.category)}</strong>`);
+  if (state.categories.length) parts.push(`分类:<strong>${esc(state.categories.join('、'))}</strong>`);
   if (timeText) parts.push(`时间:<strong>${timeText}</strong>`);
   if (state.reward !== 'all') parts.push(`奖励:<strong>${esc(state.reward)}</strong>`);
   if (state.difficulty !== 'all') parts.push(`门槛:<strong>${esc(state.difficulty)}</strong>`);
@@ -1158,7 +1165,7 @@ async function loadActivities(forceRefresh = false) {
 function refreshData() {
   loadActivities(true).then(() => {
     // 重置筛选
-    state.category = 'all';
+    state.categories = [];
     state.search = '';
     document.getElementById('searchInput').value = '';
     renderCategoryFilters();

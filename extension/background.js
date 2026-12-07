@@ -22,7 +22,7 @@ chrome.runtime.onInstalled.addListener((details) => {
     chrome.storage.sync.set({
       videoType: '',
       filters: {
-        category: 'all',
+        categories: [], // 分类多选，空数组表示全部
         time: 'all',
         reward: 'all',
         difficulty: 'all',

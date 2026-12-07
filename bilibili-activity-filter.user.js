@@ -2,7 +2,7 @@
 // @name               🏀B站｜哔哩哔哩｜bilibili 投稿活动筛选助手
 // @name:zh-CN         🏀B站｜哔哩哔哩｜bilibili 投稿活动筛选助手
 // @namespace          https://github.com/zengCodes/bilibili-activity-filter
-// @version            1.2.6
+// @version            1.3.0
 // @author             zengCodes
 // @description        B站｜哔哩哔哩｜活动中心｜投稿活动筛选【⚡实时数据】自动拉取B站全部投稿活动（当前170+），上新了刷新就能看到；【🎯智能匹配】填入你的视频类型，每个活动自动算匹配度，⭐高度匹配排前面、绿框高亮；【🧰多维筛选】分类/截止时间/奖励类型一键过滤，关键词搜索、多种排序、收藏和临期红标；【✅一键即用】装完打开活动中心列表页自动出现工具栏，仅该页生效，不碰账号、不收集任何数据
 // @description:zh-CN  B站｜哔哩哔哩｜活动中心｜投稿活动筛选【⚡实时数据】自动拉取B站全部投稿活动（当前170+），上新了刷新就能看到；【🎯智能匹配】填入你的视频类型，每个活动自动算匹配度，⭐高度匹配排前面、绿框高亮；【🧰多维筛选】分类/截止时间/奖励类型一键过滤，关键词搜索、多种排序、收藏和临期红标；【✅一键即用】装完打开活动中心列表页自动出现工具栏，仅该页生效，不碰账号、不收集任何数据
@@ -557,6 +557,10 @@
 	}))();
 	var changelog_default = [
 		{
+			"version": "1.3.0",
+			"notes": ["分类筛选支持多选，可同时选动画、影视等多个分类，点「全部」清空"]
+		},
+		{
 			"version": "1.2.6",
 			"notes": ["筛选条件默认展开，打开面板就能看到分类/时间/奖励"]
 		},
@@ -581,7 +585,7 @@
 	(function() {
 		"use strict";
 		const META = {
-			version: "1.2.6",
+			version: "1.3.0",
 			changelog: changelog_default.slice(0, 5)
 		};
 		const LOGO_HTML = `<img src="${icon48_default}" class="baf-title-logo" alt="logo">`;
@@ -840,7 +844,7 @@
 			filtersExpanded: true,
 			filtersExpandedTouched: false,
 			filters: {
-				category: "all",
+				categories: [],
 				time: "all",
 				reward: "all",
 				difficulty: "all",
@@ -950,6 +954,21 @@
 			} catch (e) {}
 			document.documentElement.classList.toggle("baf-dark", dark);
 		}
+		function normalizeFilters(raw) {
+			const filters = {
+				categories: [],
+				time: "all",
+				reward: "all",
+				difficulty: "all",
+				search: "",
+				sort: "days-asc",
+				onlyFav: false,
+				...raw || {}
+			};
+			if (!Array.isArray(filters.categories)) filters.categories = filters.category && filters.category !== "all" ? [filters.category] : [];
+			delete filters.category;
+			return filters;
+		}
 		function loadSettings() {
 			try {
 				const saved = localStorage.getItem(STORAGE_KEY);
@@ -959,16 +978,7 @@
 						...settings,
 						...parsed
 					};
-					settings.filters = {
-						category: "all",
-						time: "all",
-						reward: "all",
-						difficulty: "all",
-						search: "",
-						sort: "days-asc",
-						onlyFav: false,
-						...settings.filters || {}
-					};
+					settings.filters = normalizeFilters(settings.filters);
 					if (!(parsed && parsed.filtersExpandedTouched)) settings.filtersExpanded = true;
 					if (!settings.favorites) settings.favorites = [];
 				}
@@ -992,7 +1002,7 @@
 		function filterActivities() {
 			let list = [...activities];
 			const f = settings.filters;
-			if (f.category !== "all") list = list.filter((a) => (a.categories || [a.category]).includes(f.category));
+			if (f.categories.length) list = list.filter((a) => (a.categories || [a.category]).some((c) => f.categories.includes(c)));
 			if (f.time !== "all") list = list.filter((a) => {
 				const days = daysLeft(a.endDate);
 				if (f.time === "week") return days >= 0 && days <= 7;
@@ -1025,7 +1035,7 @@
 				long: "长期"
 			}[f.time];
 			const parts = [];
-			if (f.category !== "all") parts.push(`分类:<strong>${esc(f.category)}</strong>`);
+			if (f.categories.length) parts.push(`分类:<strong>${esc(f.categories.join("、"))}</strong>`);
 			if (timeText) parts.push(`时间:<strong>${timeText}</strong>`);
 			if (f.reward !== "all") parts.push(`奖励:<strong>${esc(f.reward)}</strong>`);
 			if (f.search) parts.push(`搜索:<strong>${esc(f.search)}</strong>`);
@@ -1082,10 +1092,10 @@
       </div>
       <div class="baf-filter-expandable ${settings.filtersExpanded ? "open" : ""}" id="baf-filter-expandable">
         <div class="baf-filter-row">
-          <span class="baf-filter-label">分类</span>
+          <span class="baf-filter-label" title="可多选，点「全部」清空">分类</span>
           <div class="baf-filter-btns" id="baf-cat-btns">
-            <span class="baf-filter-btn ${settings.filters.category === "all" ? "active" : ""}" data-cat="all">全部</span>
-            ${categories.map((c) => `<span class="baf-filter-btn ${settings.filters.category === c ? "active" : ""}" data-cat="${esc(c)}">${esc(c)}</span>`).join("")}
+            <span class="baf-filter-btn ${!settings.filters.categories.length ? "active" : ""}" data-cat="all">全部</span>
+            ${categories.map((c) => `<span class="baf-filter-btn ${settings.filters.categories.includes(c) ? "active" : ""}" data-cat="${esc(c)}">${esc(c)}</span>`).join("")}
           </div>
         </div>
         <div class="baf-filter-row">
@@ -1295,11 +1305,20 @@
 		}
 		const debouncedRender = debounce(() => renderActivityList());
 		function bindToolbarEvents() {
-			document.querySelectorAll("#baf-cat-btns .baf-filter-btn").forEach((btn) => {
+			const catBtns = Array.from(document.querySelectorAll("#baf-cat-btns .baf-filter-btn"));
+			const syncCatUI = () => {
+				catBtns.forEach((b) => {
+					const cat = b.dataset.cat;
+					b.classList.toggle("active", cat === "all" ? !settings.filters.categories.length : settings.filters.categories.includes(cat));
+				});
+			};
+			catBtns.forEach((btn) => {
 				btn.addEventListener("click", () => {
-					document.querySelectorAll("#baf-cat-btns .baf-filter-btn").forEach((b) => b.classList.remove("active"));
-					btn.classList.add("active");
-					settings.filters.category = btn.dataset.cat;
+					const cat = btn.dataset.cat;
+					if (cat === "all") settings.filters.categories = [];
+					else if (settings.filters.categories.includes(cat)) settings.filters.categories = settings.filters.categories.filter((c) => c !== cat);
+					else settings.filters.categories = settings.filters.categories.concat(cat);
+					syncCatUI();
 					saveSettings();
 					renderActivityList();
 				});
