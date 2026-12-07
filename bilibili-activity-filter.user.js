@@ -2,7 +2,7 @@
 // @name               🏀B站｜哔哩哔哩｜bilibili 投稿活动筛选助手
 // @name:zh-CN         🏀B站｜哔哩哔哩｜bilibili 投稿活动筛选助手
 // @namespace          https://github.com/zengCodes/bilibili-activity-filter
-// @version            1.2.5
+// @version            1.2.6
 // @author             zengCodes
 // @description        B站｜哔哩哔哩｜活动中心｜投稿活动筛选【⚡实时数据】自动拉取B站全部投稿活动（当前170+），上新了刷新就能看到；【🎯智能匹配】填入你的视频类型，每个活动自动算匹配度，⭐高度匹配排前面、绿框高亮；【🧰多维筛选】分类/截止时间/奖励类型一键过滤，关键词搜索、多种排序、收藏和临期红标；【✅一键即用】装完打开活动中心列表页自动出现工具栏，仅该页生效，不碰账号、不收集任何数据
 // @description:zh-CN  B站｜哔哩哔哩｜活动中心｜投稿活动筛选【⚡实时数据】自动拉取B站全部投稿活动（当前170+），上新了刷新就能看到；【🎯智能匹配】填入你的视频类型，每个活动自动算匹配度，⭐高度匹配排前面、绿框高亮；【🧰多维筛选】分类/截止时间/奖励类型一键过滤，关键词搜索、多种排序、收藏和临期红标；【✅一键即用】装完打开活动中心列表页自动出现工具栏，仅该页生效，不碰账号、不收集任何数据
@@ -557,6 +557,10 @@
 	}))();
 	var changelog_default = [
 		{
+			"version": "1.2.6",
+			"notes": ["筛选条件默认展开，打开面板就能看到分类/时间/奖励"]
+		},
+		{
 			"version": "1.2.5",
 			"notes": ["筛选条件新增「只看收藏」，与分类/时间/奖励并列", "面板标题 logo 改为内联图片，修复偶发不显示"]
 		},
@@ -577,7 +581,7 @@
 	(function() {
 		"use strict";
 		const META = {
-			version: "1.2.5",
+			version: "1.2.6",
 			changelog: changelog_default.slice(0, 5)
 		};
 		const LOGO_HTML = `<img src="${icon48_default}" class="baf-title-logo" alt="logo">`;
@@ -648,7 +652,7 @@
     }
     .baf-filter-btn:hover { border-color: #fb7299; color: #fb7299; }
     .baf-filter-btn.active { background: #fb7299; border-color: #fb7299; color: var(--baf-contrast); }
-    /* 折叠摘要行：常驻显示当前筛选状态与两个操作按钮，筛选行默认收起（对齐 Web 版演示页） */
+    /* 折叠摘要行：常驻显示当前筛选状态与两个操作按钮，筛选行默认展开（对齐 Web 版演示页） */
     .baf-filter-summary { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
     .baf-filter-summary-text { flex: 1; min-width: 0; font-size: 12px; color: var(--baf-text-faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .baf-filter-summary-text strong { color: #fb7299; font-weight: 600; }
@@ -833,7 +837,8 @@
 			favorites: [],
 			panelDocked: false,
 			panelHidden: false,
-			filtersExpanded: false,
+			filtersExpanded: true,
+			filtersExpandedTouched: false,
 			filters: {
 				category: "all",
 				time: "all",
@@ -964,6 +969,7 @@
 						onlyFav: false,
 						...settings.filters || {}
 					};
+					if (!(parsed && parsed.filtersExpandedTouched)) settings.filtersExpanded = true;
 					if (!settings.favorites) settings.favorites = [];
 				}
 			} catch (e) {
@@ -1355,6 +1361,7 @@
 			const expandable = document.getElementById("baf-filter-expandable");
 			filterToggle.addEventListener("click", () => {
 				settings.filtersExpanded = !settings.filtersExpanded;
+				settings.filtersExpandedTouched = true;
 				expandable.classList.toggle("open", settings.filtersExpanded);
 				filterToggle.classList.toggle("open", settings.filtersExpanded);
 				filterToggle.setAttribute("aria-expanded", String(settings.filtersExpanded));

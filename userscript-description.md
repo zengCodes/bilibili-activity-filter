@@ -6,8 +6,6 @@ https://ghfast.top/https://raw.githubusercontent.com/zengCodes/bilibili-activity
 换图后 jsDelivr 有缓存延迟，可以加 ?v=2 这类参数强制刷新。
 -->
 
-# 🏀B站｜哔哩哔哩｜bilibili 投稿活动筛选助手
-
 **打开B站活动中心列表页，页面顶部自动多出一排筛选按钮：170 多个投稿活动按分类、截止时间、奖励一键筛，还能按你的视频类型算匹配度、排前面。**
 
 不用再一屏一屏往下翻，也不用点进十几个活动才发现「仅限游戏区」。

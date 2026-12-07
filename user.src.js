@@ -84,7 +84,7 @@ import logoUrl from './extension/icons/icon48.png?inline';
     }
     .baf-filter-btn:hover { border-color: #fb7299; color: #fb7299; }
     .baf-filter-btn.active { background: #fb7299; border-color: #fb7299; color: var(--baf-contrast); }
-    /* 折叠摘要行：常驻显示当前筛选状态与两个操作按钮，筛选行默认收起（对齐 Web 版演示页） */
+    /* 折叠摘要行：常驻显示当前筛选状态与两个操作按钮，筛选行默认展开（对齐 Web 版演示页） */
     .baf-filter-summary { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
     .baf-filter-summary-text { flex: 1; min-width: 0; font-size: 12px; color: var(--baf-text-faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .baf-filter-summary-text strong { color: #fb7299; font-weight: 600; }
@@ -271,7 +271,8 @@ import logoUrl from './extension/icons/icon48.png?inline';
     favorites: [],
     panelDocked: false,   // 是否停靠到页面右侧（dock 模式）
     panelHidden: false,   // dock 模式下面板是否被收起（收起后显示悬浮竖条）
-    filtersExpanded: false, // 筛选条件行是否展开（默认收起，对齐 Web 版演示页）
+    filtersExpanded: true, // 筛选条件行是否展开（默认展开，对齐 Web 版演示页）
+    filtersExpandedTouched: false, // 用户是否主动点过折叠按钮；旧存档没有此标记，其 false 只是旧默认值
     filters: {
       category: 'all',
       time: 'all',
@@ -415,6 +416,9 @@ import logoUrl from './extension/icons/icon48.png?inline';
         settings = { ...settings, ...parsed };
         // 旧版本存档可能缺字段：先铺默认值再覆盖，保证高亮恢复与实际筛选一致
         settings.filters = { category: 'all', time: 'all', reward: 'all', difficulty: 'all', search: '', sort: 'days-asc', onlyFav: false, ...(settings.filters || {}) };
+        // 旧版默认收起，存档里的 false 分不清是默认值还是用户主动收起；
+        // 没有 touched 标记就按新默认展开，避免老用户升级后仍是收起状态
+        if (!(parsed && parsed.filtersExpandedTouched)) settings.filtersExpanded = true;
         if (!settings.favorites) settings.favorites = [];
       }
     } catch (e) { console.warn('读取设置失败', e); }
@@ -877,11 +881,12 @@ import logoUrl from './extension/icons/icon48.png?inline';
       });
     });
 
-    // 筛选条件折叠/展开：记忆状态，默认收起压缩首屏（对齐 Web 版演示页）
+    // 筛选条件折叠/展开：记忆状态，默认展开（对齐 Web 版演示页）
     const filterToggle = document.getElementById('baf-filter-toggle');
     const expandable = document.getElementById('baf-filter-expandable');
     filterToggle.addEventListener('click', () => {
       settings.filtersExpanded = !settings.filtersExpanded;
+      settings.filtersExpandedTouched = true;
       expandable.classList.toggle('open', settings.filtersExpanded);
       filterToggle.classList.toggle('open', settings.filtersExpanded);
       filterToggle.setAttribute('aria-expanded', String(settings.filtersExpanded));
