@@ -2,7 +2,7 @@
 // @name               🏀B站｜哔哩哔哩｜bilibili 投稿活动筛选助手
 // @name:zh-CN         🏀B站｜哔哩哔哩｜bilibili 投稿活动筛选助手
 // @namespace          https://github.com/zengCodes/bilibili-activity-filter
-// @version            1.3.0
+// @version            1.2.7
 // @author             zengCodes
 // @description        B站｜哔哩哔哩｜活动中心｜投稿活动筛选【⚡实时数据】自动拉取B站全部投稿活动（当前170+），上新了刷新就能看到；【🎯智能匹配】填入你的视频类型，每个活动自动算匹配度，⭐高度匹配排前面、绿框高亮；【🧰多维筛选】分类/截止时间/奖励类型一键过滤，关键词搜索、多种排序、收藏和临期红标；【✅一键即用】装完打开活动中心列表页自动出现工具栏，仅该页生效，不碰账号、不收集任何数据
 // @description:zh-CN  B站｜哔哩哔哩｜活动中心｜投稿活动筛选【⚡实时数据】自动拉取B站全部投稿活动（当前170+），上新了刷新就能看到；【🎯智能匹配】填入你的视频类型，每个活动自动算匹配度，⭐高度匹配排前面、绿框高亮；【🧰多维筛选】分类/截止时间/奖励类型一键过滤，关键词搜索、多种排序、收藏和临期红标；【✅一键即用】装完打开活动中心列表页自动出现工具栏，仅该页生效，不碰账号、不收集任何数据
@@ -557,7 +557,7 @@
 	}))();
 	var changelog_default = [
 		{
-			"version": "1.3.0",
+			"version": "1.2.7",
 			"notes": ["分类筛选支持多选，可同时选动画、影视等多个分类，点「全部」清空"]
 		},
 		{
@@ -585,7 +585,7 @@
 	(function() {
 		"use strict";
 		const META = {
-			version: "1.3.0",
+			version: "1.2.7",
 			changelog: changelog_default.slice(0, 5)
 		};
 		const LOGO_HTML = `<img src="${icon48_default}" class="baf-title-logo" alt="logo">`;
